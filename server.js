@@ -39,7 +39,19 @@ const PUBLIC_DIR = path.join(__dirname, 'public');
 // request's own host (e.g. executeBookingTool, shared by both the website
 // chat widget and the Retell phone-call webhook). Override with an env var
 // if this app is ever moved to a different domain.
-const PUBLIC_BASE_URL = process.env.PUBLIC_BASE_URL || 'https://dispatch-ai-pd2p.onrender.com';
+//
+// PUBLIC_BASE_URL (e.g. https://dispatchai.uk) is the address customers and
+// clients see. It's used ONLY for links people open (payment pages, portal
+// and sign-in links, booking/manage links, help-link texts, hosted pages).
+// Webhook/callback addresses registered with Retell, Stripe, Telnyx and
+// Google keep using the request's own host (the onrender.com address).
+const PUBLIC_BASE_URL_SETTING = String(process.env.PUBLIC_BASE_URL || '').trim().replace(/\/+$/, '');
+const PUBLIC_BASE_URL = PUBLIC_BASE_URL_SETTING || 'https://dispatch-ai-pd2p.onrender.com';
+// Base for a customer-facing link built while handling a request:
+// PUBLIC_BASE_URL when it's set, otherwise the host this request came in on.
+function publicBaseUrl(url) {
+  return PUBLIC_BASE_URL_SETTING || `${url.protocol}//${url.host}`;
+}
 // A plain, human-readable "Tue 3 Nov, 2:00pm" style label for appointment
 // confirmation texts/emails and the client-portal appointments list --
 // built from an RFC3339 string (what googleCalendarClient.js already
@@ -1908,7 +1920,7 @@ const server = http.createServer(async (req, res) => {
       const { approveSignup } = require('./lib/signupReview');
       const out = await approveSignup({
         body: await readBody(req),
-        baseUrl: `${url.protocol}//${url.host}`,
+        baseUrl: publicBaseUrl(url),
         db, callClaude, createCheckoutSession, sendEmail, notifyFounder,
         freeTrialDays: FREE_TRIAL_DAYS,
       });
@@ -2095,7 +2107,7 @@ const server = http.createServer(async (req, res) => {
         clientLoginTokenExpiresAt: Date.now() + CLIENT_LOGIN_TOKEN_TTL_MS,
       });
 
-      const baseUrl = `${url.protocol}//${url.host}`;
+      const baseUrl = publicBaseUrl(url);
       const loginUrl = `${baseUrl}/api/client-portal/verify?token=${loginToken}`;
       const result = await sendEmail({
         to: clientRecord.intake.contactEmail,
@@ -2397,7 +2409,7 @@ const server = http.createServer(async (req, res) => {
 
             const { plan } = await readBody(req);
       const priceId = priceIdFor(plan);
-      const baseUrl = `${url.protocol}//${url.host}`;
+      const baseUrl = publicBaseUrl(url);
       const result = await createCheckoutSession({
         clientId: clientRecord.id,
         priceId,
@@ -2424,7 +2436,7 @@ const server = http.createServer(async (req, res) => {
     if (clientPortalStripeMatch && req.method === 'POST') {
       const clientRecord = db.getClientByPortalToken(clientPortalStripeMatch[1]);
       if (!clientRecord) return sendJson(res, 404, { error: 'not found' });
-      const baseUrl = `${url.protocol}//${url.host}`;
+      const baseUrl = publicBaseUrl(url);
             const result = await createPortalSession({
         customerId: clientRecord.stripeCustomerId,
         returnUrl: `${baseUrl}/client-portal.html?token=${clientPortalStripeMatch[1]}`,
@@ -2750,7 +2762,7 @@ const server = http.createServer(async (req, res) => {
       if (!clientRecord.pastCustomerPortalToken) {
         clientRecord = db.updateClient(clientRecord.id, { pastCustomerPortalToken: crypto.randomBytes(24).toString('hex') });
       }
-      const baseUrl = `${url.protocol}//${url.host}`;
+      const baseUrl = publicBaseUrl(url);
       return sendJson(res, 200, { url: `${baseUrl}/customer-portal.html?token=${clientRecord.pastCustomerPortalToken}` });
     }
 
@@ -2807,7 +2819,7 @@ const server = http.createServer(async (req, res) => {
       if (!clientRecord) return sendJson(res, 404, { error: 'not found' });
       db.assignHostedPageSlug(clientRecord.id, clientRecord.intake?.companyName);
       const updated = db.updateClient(clientRecord.id, { hostedPageEnabled: true });
-      const baseUrl = `${url.protocol}//${url.host}`;
+      const baseUrl = publicBaseUrl(url);
       return sendJson(res, 200, { hostedPageEnabled: true, url: `${baseUrl}/site/${updated.hostedPageSlug}` });
     }
 
@@ -2917,7 +2929,7 @@ const server = http.createServer(async (req, res) => {
       // Stripe checkout link and email it to them -- this used to depend on
       // the founder remembering to copy a link and send it by hand.
       if (clientRecord.intake?.contactEmail) {
-        const baseUrl = `${url.protocol}//${url.host}`;
+        const baseUrl = publicBaseUrl(url);
         const checkout = await createCheckoutSession({
           clientId: clientRecord.id,
          priceId: priceIdFor(clientRecord.intake?.plan),
@@ -2960,7 +2972,7 @@ const server = http.createServer(async (req, res) => {
       if (!clientRecord) return sendJson(res, 404, { error: 'not found' });
 
       const priceId = priceIdFor(plan);
-      const baseUrl = `${url.protocol}//${url.host}`;
+      const baseUrl = publicBaseUrl(url);
 
             const result = await createCheckoutSession({
         clientId: clientRecord.id,
@@ -3153,7 +3165,7 @@ const server = http.createServer(async (req, res) => {
         clientRecord = db.updateClient(clientRecord.id, { pastCustomerPortalToken: crypto.randomBytes(24).toString('hex') });
       }
 
-      const baseUrl = `${url.protocol}//${url.host}`;
+      const baseUrl = publicBaseUrl(url);
       return sendJson(res, 200, { url: `${baseUrl}/customer-portal.html?token=${clientRecord.pastCustomerPortalToken}` });
     }
 
@@ -3171,7 +3183,7 @@ const server = http.createServer(async (req, res) => {
         clientRecord = db.updateClient(clientRecord.id, { clientPortalToken: crypto.randomBytes(24).toString('hex') });
       }
 
-      const baseUrl = `${url.protocol}//${url.host}`;
+      const baseUrl = publicBaseUrl(url);
       return sendJson(res, 200, { url: `${baseUrl}/client-portal.html?token=${clientRecord.clientPortalToken}` });
     }
 
@@ -3212,7 +3224,7 @@ const server = http.createServer(async (req, res) => {
       if (!clientRecord) return sendJson(res, 404, { error: 'not found' });
       db.assignHostedPageSlug(clientRecord.id, clientRecord.intake?.companyName);
       const updated = db.updateClient(clientRecord.id, { hostedPageEnabled: true });
-      const baseUrl = `${url.protocol}//${url.host}`;
+      const baseUrl = publicBaseUrl(url);
       return sendJson(res, 200, { hostedPageEnabled: true, url: `${baseUrl}/site/${updated.hostedPageSlug}` });
     }
 
@@ -3523,7 +3535,7 @@ try{var r=await fetch('/api/clients/'+id+'/replace-number',{method:'POST',header
       const { sessionId } = await readBody(req);
       if (!sessionId) return sendJson(res, 400, { error: 'sessionId is required' });
 
-      const baseUrl = `${url.protocol}//${url.host}`;
+      const baseUrl = publicBaseUrl(url);
       const { demoMode, session } = await getCheckoutSession(sessionId);
       if (demoMode) {
         return sendJson(res, 200, {
@@ -3552,7 +3564,7 @@ try{var r=await fetch('/api/clients/'+id+'/replace-number',{method:'POST',header
       const { sessionId } = await readBody(req);
       if (!sessionId) return sendJson(res, 400, { error: 'sessionId is required' });
 
-      const baseUrl = `${url.protocol}//${url.host}`;
+      const baseUrl = publicBaseUrl(url);
       const { demoMode, session } = await getCheckoutSession(sessionId);
       if (demoMode) {
         return sendJson(res, 200, {
@@ -4099,7 +4111,7 @@ try{var r=await fetch('/api/clients/'+id+'/replace-number',{method:'POST',header
             note: "Couldn't send a text on this call. Take whatever details you can with log_job_request and tell them someone will call back.",
           });
         }
-        const helpUrl = `${url.protocol}//${url.host}/help/${clientRecord.id}`;
+        const helpUrl = `${publicBaseUrl(url)}/help/${clientRecord.id}`;
         const companyName = clientRecord.intake?.companyName || 'us';
         const sms = await sendSms({
           to: callerNumber,

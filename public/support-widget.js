@@ -139,13 +139,13 @@
       .then(function (r) { return r.json(); })
       .then(function (data) {
         typing.remove();
-        var reply = (data && data.text) || 'Sorry, something went wrong on my side. You can email dispatchai.uk@gmail.com and the team will help.';
+        var reply = (data && data.text) || 'Sorry, something went wrong on my side. You can email hello@dispatchai.uk and the team will help.';
         bubble('ai', reply);
         if (data && data.text && !data.rateLimited) { history.push({ role: 'assistant', content: data.text }); save(); }
       })
       .catch(function () {
         typing.remove();
-        bubble('ai', "Sorry, I couldn't connect just now. Check your internet and try again, or email dispatchai.uk@gmail.com.");
+        bubble('ai', "Sorry, I couldn't connect just now. Check your internet and try again, or email hello@dispatchai.uk.");
       })
       .then(function () { busy = false; sendBtn.disabled = false; input.focus(); });
   });
