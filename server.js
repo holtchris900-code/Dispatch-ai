@@ -1522,6 +1522,24 @@ function checkDashboardAuth(req) {
   return userMatches && passMatches;
 }
 
+// Who runs Dispatch AI, shown in the Terms, Privacy policy and footers.
+// Set in Render so it can change without a code update:
+//   BUSINESS_OPERATOR  e.g. "Christopher Holt, trading as Dispatch AI"
+//   BUSINESS_ADDRESS   a business (not home) address, e.g. a virtual office
+//   ICO_REGISTRATION_NUMBER  from the ICO data protection fee certificate
+// Anything left blank is simply left off the pages.
+function fillBusinessDetails(html) {
+  const esc = (v) => String(v || '').trim().replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
+  const operator = esc(process.env.BUSINESS_OPERATOR) || 'Christopher Holt, trading as Dispatch AI';
+  const address = esc(process.env.BUSINESS_ADDRESS);
+  const ico = esc(process.env.ICO_REGISTRATION_NUMBER);
+  return html
+    .split('{{BUSINESS_OPERATOR}}').join(operator)
+    .split('{{BUSINESS_ADDRESS_SENTENCE}}').join(address ? `, ${address}.` : ', based in the United Kingdom.')
+    .split('{{BUSINESS_FOOTER_LINE}}').join(address ? `${operator} · ${address}` : operator)
+    .split('{{ICO_PARAGRAPH}}').join(ico ? `<p>We're registered with the Information Commissioner's Office (ICO) as a data controller, registration number ${ico}.</p>` : '');
+}
+
 function sendAuthChallenge(res) {
   res.writeHead(401, {
     'content-type': 'text/plain',
@@ -1562,6 +1580,9 @@ function serveStaticFile(req, res, urlPath) {
     if (ext === '.html' && supportChatPages.includes(path.basename(filePath))) {
       content = Buffer.from(String(content).replace('</body>', '<script src="/support-widget.js" defer></script>\n</body>'));
     } 
+    if (ext === '.html' && (String(content).includes('{{BUSINESS_') || String(content).includes('{{ICO_'))) {
+      content = Buffer.from(fillBusinessDetails(String(content)));
+    }
     res.writeHead(200, { 'content-type': MIME_TYPES[ext] || 'application/octet-stream' });
     res.end(content);
   });
