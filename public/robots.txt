@@ -9,4 +9,4 @@ Disallow: /manage-appointment
 Disallow: /success
 Disallow: /widget-test.html
 
-Sitemap: https://dispatchai.uk/sitemap.xml
+Sitemap: https://www.dispatchai.uk/sitemap.xml
