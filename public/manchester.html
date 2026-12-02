@@ -1,0 +1,763 @@
+<!DOCTYPE html>
+<html lang="en">
+<!-- Google tag (gtag.js) -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-3SYVZ5LZHN"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+    gtag('consent', 'default', { analytics_storage: 'denied' });
+  if (localStorage.getItem('dispatchai_cookie_consent') === 'granted') { gtag('consent', 'update', { analytics_storage: 'granted' }); }
+  gtag('js', new Date());
+  gtag('config', 'G-3SYVZ5LZHN');
+</script>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Receptionist for Trades in Manchester | Dispatch AI</title>
+<meta name="description" content="An AI receptionist for plumbers, heating engineers and electricians in Manchester -- answers every call and chat 24/7, gets a Manchester 0161 number where one is available, and knows which M postcodes you cover.">
+<link rel="canonical" href="https://dispatchai.uk/manchester">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+
+<!-- Open Graph / social sharing preview -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Dispatch AI">
+<meta property="og:url" content="https://dispatchai.uk/manchester">
+<meta property="og:title" content="AI Receptionist for Trades in Manchester | Dispatch AI">
+<meta property="og:description" content="An AI receptionist for plumbers, heating engineers and electricians in Manchester -- answers every call and chat 24/7, gets a Manchester 0161 number where one is available, and knows which M postcodes you cover.">
+<meta property="og:image" content="https://dispatchai.uk/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+
+<!-- Twitter / X card -->
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="AI Receptionist for Trades in Manchester | Dispatch AI">
+<meta name="twitter:description" content="An AI receptionist for plumbers, heating engineers and electricians in Manchester -- answers every call and chat 24/7, gets a Manchester 0161 number where one is available, and knows which M postcodes you cover.">
+<meta name="twitter:image" content="https://dispatchai.uk/og-image.png">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <a class="logo" href="/">Dispatch<span>AI</span></a>
+    <nav>
+      <a href="#demo">Try the demo</a>
+      <a href="#pricing">Pricing</a>
+      <a class="nav-cta" href="/onboard">Get started</a>
+    </nav>
+  </header>
+
+  <section class="hero">
+    <div>
+      <div class="eyebrow">● AI receptionist for trades in Manchester</div>
+      <h1>AI receptionist for <span class="accent">trades in Manchester</span>.</h1>
+      <p class="sub">Dispatch AI answers every call and chat for your business, books the job and flags emergencies — 24/7. It gets a Manchester 0161 number where one is free, and knows which M postcodes and areas you cover, from Chorlton to Prestwich.</p>
+      <div class="hero-actions">
+        <a class="btn btn-primary" href="/onboard">Set up my AI agent</a>
+        <a class="btn btn-secondary" href="#pricing">See pricing</a>
+      </div>
+      <div class="fine-print">The demo is a fictional Manchester plumbing company. Try asking whether they cover your postcode.</div>
+      <div class="fine-print">From £49/month, cancel any time — plus a 30-day money-back guarantee if it's not working out.</div>
+
+
+      <div class="stat-strip">
+        <div class="stat"><b>24/7</b><span>Always answering</span></div>
+        <div class="stat"><b>&lt;2 sec</b><span>Typical response time</span></div>
+        <div class="stat"><b>10 min</b><span>To your draft script</span></div>
+      </div>
+    </div>
+
+    <div class="chat-card" id="demo">
+      <div class="badge"><span class="dot"></span> <span id="demoBadgeText">Live demo — Summit Plumbing &amp; Drainage (fictional demo company)</span></div>
+
+            <div class="voice-demo" id="voiceDemo">
+        <div class="voice-demo-idle" id="voiceDemoIdle">
+          <button class="btn btn-primary voice-demo-btn" id="voiceDemoBtn" type="button">🎤 Talk to it live</button>
+          <span class="voice-demo-hint">Tap to talk through your mic — no sign-up, no dialing.</span>
+        </div>
+        <div class="voice-demo-controls" id="voiceDemoControls">
+          <span class="voice-demo-live-dot"></span>
+          <span class="voice-demo-status" id="voiceDemoStatus">Connecting…</span>
+          <button class="voice-demo-icon-btn" id="voiceDemoMuteBtn" type="button">Mute</button>
+          <button class="voice-demo-icon-btn voice-demo-end" id="voiceDemoEndBtn" type="button">End call</button>
+        </div>
+        <div class="voice-demo-unavailable" id="voiceDemoUnavailable">
+          Voice demo is being set up — try the text chat below in the meantime.
+        </div>
+      </div>
+
+       <div class="demo-personalize" id="demoPersonalize">
+        <div class="demo-personalize-row">
+          <input id="demoCompanyInput" type="text" placeholder="Your company name" maxlength="60" />
+          <select id="demoTradeInput">
+            <option value="">Trade (optional)</option>
+            <option value="Heating & gas">Heating &amp; gas</option>
+            <option value="Plumbing">Plumbing</option>
+            <option value="Electrical">Electrical</option>
+            <option value="Plumbing, heating & electrical">Plumbing, heating &amp; electrical</option>
+          </select>
+          <button class="btn btn-primary" id="personalizeBtn" type="button">Try it as my business</button>
+        </div>
+      </div>
+      <div class="demo-personalized-note" id="demoPersonalizedNote">
+        Personalised for <b id="demoPersonalizedName"></b> — <a id="changeDemoLink">use the example instead</a>
+      </div>
+
+      <div id="chatLog">
+        <div class="msg ai"><div class="bubble">Thanks for calling Summit Plumbing & Drainage, this is your AI assistant — how can I help today?</div></div>
+      </div>
+      <div class="chat-input-row">
+        <input id="chatInput" type="text" placeholder="Type a message, e.g. 'Do you cover M21?'" />
+        <button class="btn btn-primary" id="sendBtn">Send</button>
+      </div>
+      <div class="demo-mode-banner" id="demoModeBanner">
+        Running in placeholder mode — add your ANTHROPIC_API_KEY in .env to get real AI responses instead of this canned message.
+      </div>
+    </div>
+  </section>
+
+  <section class="section-tight">
+    <h2>What's local about it in Manchester</h2>
+    <p class="lead">Two things are genuinely local: the number your callers ring, and the patch your AI knows you work in.</p>
+    <div class="feature-grid">
+      <div class="feature-card">
+        <h3>A Manchester 0161 number</h3>
+        <p>When we set up your AI agent's phone number, we look for one with the Manchester 0161 area code, based on your business postcode, so callers see a number they recognise.</p>
+        <p style="margin-top:8px;">If no 0161 number is free at the time, you get a UK-wide 03 number instead. Under Ofcom rules, calls to 03 numbers cost no more than calls to 01 and 02 numbers, and count towards the inclusive minutes in most phone plans.</p>
+      </div>
+      <div class="feature-card">
+        <h3>Knows the postcodes you cover</h3>
+        <p>Greater Manchester isn't all M postcodes: Stockport is SK, Oldham OL, Bolton BL and Wigan WN. Tell us exactly which ones you cover — M20, M21 and SK4, say — and that goes into your AI's script.</p>
+        <p style="margin-top:8px;">When a caller gives an address outside it, the AI tells them you don't cover that area, instead of booking a job you'd have to cancel.</p>
+      </div>
+      <div class="feature-card">
+        <h3>What isn't local</h3>
+        <p>Dispatch AI is run online and works the same anywhere in the UK. We don't have an office or staff in Manchester — the local parts are your number and the areas your AI knows you cover.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <h2>How it handles calls from around Manchester</h2>
+    <p class="lead">Some examples, for a business that covers south Manchester and Stockport.</p>
+    <div class="feature-grid">
+      <div class="feature-card">
+        <p style="margin:0 0 6px; font-size:12px; font-weight:600; letter-spacing:.02em; color:var(--accent-dark);">M14 · Fallowfield</p>
+        <h3>A tenant, not the owner</h3>
+        <p>A student in a Fallowfield house share rings about a toilet that won't stop running. The AI takes their details and, if your script asks for it, the landlord or letting agent's details too.</p>
+      </div>
+      <div class="feature-card">
+        <p style="margin:0 0 6px; font-size:12px; font-weight:600; letter-spacing:.02em; color:var(--accent-dark);">M21 · Chorlton</p>
+        <h3>An emergency</h3>
+        <p>A caller in Chorlton has water coming through the kitchen ceiling. The AI tells them to turn off the stop tap, flags it as urgent and alerts you straight away.</p>
+      </div>
+      <div class="feature-card">
+        <p style="margin:0 0 6px; font-size:12px; font-weight:600; letter-spacing:.02em; color:var(--accent-dark);">SK4 · Heaton Moor</p>
+        <h3>Inside your area, outside M</h3>
+        <p>Someone in Heaton Moor rings to book a new outside tap. It's an SK postcode, not M, but SK4 is on your list, so the AI books it in.</p>
+      </div>
+      <div class="feature-card">
+        <p style="margin:0 0 6px; font-size:12px; font-weight:600; letter-spacing:.02em; color:var(--accent-dark);">BL · Bolton</p>
+        <h3>Outside your area</h3>
+        <p>A caller in Bolton asks about a blocked drain. BL isn't on your list, so the AI tells them politely that you don't cover Bolton.</p>
+      </div>
+    </div>
+  </section>
+
+    <section class="calc-section">
+    <div class="calc-card">
+      <div class="calc-header">
+        <h2>What are missed calls costing your business right now?</h2>
+        <p class="lead">Drag the sliders to match your business — the numbers update instantly.</p>
+      </div>
+      <div class="calc-grid">
+        <div class="calc-inputs">
+          <div class="calc-field">
+            <div class="calc-field-top">
+              <label for="calcMissedCalls">Missed calls per week</label>
+              <span class="calc-field-value"><span id="calcMissedCallsValue">5</span></span>
+            </div>
+            <input type="range" id="calcMissedCalls" min="1" max="30" value="5" step="1">
+          </div>
+          <div class="calc-field">
+            <div class="calc-field-top">
+              <label for="calcJobValue">Average job value</label>
+              <span class="calc-field-value">£<span id="calcJobValueValue">150</span></span>
+            </div>
+            <input type="range" id="calcJobValue" min="50" max="1000" value="150" step="10">
+          </div>
+          <p class="calc-assumption">Based on roughly 1 in 3 missed calls turning into a paying job if answered — a conservative estimate for home service businesses.</p>
+        </div>
+        <div class="calc-result">
+          <div class="calc-result-label">Estimated revenue walking out the door</div>
+          <div class="calc-result-amount"><span class="calc-result-currency">£</span><span id="calcMonthlyLoss">1,083</span><span class="calc-result-period">/month</span></div>
+          <div class="calc-result-annual">£<span id="calcAnnualLoss">13,000</span> per year</div>
+          <a class="btn btn-primary btn-block" href="/onboard">Stop losing this revenue</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section-tight">
+    <h2>Built for trades working in Manchester</h2>
+    <p class="lead">The same AI receptionist, with pages that go into detail for each trade.</p>
+    <div class="feature-grid">
+      <div class="feature-card">
+        <h3><a href="/plumbers">Plumbers</a></h3>
+        <p>Leaks, burst pipes and blocked drains, with the urgent ones flagged straight away.</p>
+        <p style="margin-top:8px;"><a href="/plumbers">See how it works for plumbers &rarr;</a></p>
+      </div>
+      <div class="feature-card">
+        <h3><a href="/heating-engineers">Heating engineers</a></h3>
+        <p>Boiler breakdowns, annual services and landlord gas safety checks.</p>
+        <p style="margin-top:8px;"><a href="/heating-engineers">See how it works for heating engineers &rarr;</a></p>
+      </div>
+      <div class="feature-card">
+        <h3><a href="/electricians">Electricians</a></h3>
+        <p>Fault finding, EICRs and EV chargers, with dangerous faults flagged straight away.</p>
+        <p style="margin-top:8px;"><a href="/electricians">See how it works for electricians &rarr;</a></p>
+      </div>
+    </div>
+  </section>
+
+<section class="section-tight">
+    <h2>Live in three steps</h2>
+    <p class="lead">No developers, no long onboarding calls — just answer some questions about how your business runs.</p>
+    <div class="steps">
+      <div class="step-card">
+        <div class="step-num">1</div>
+        <h3>Tell us about your business</h3>
+        <p>A short form covers your services, pricing, hours, and how you want emergencies handled.</p>
+      </div>
+      <div class="step-card">
+        <div class="step-num">2</div>
+        <h3>Review your AI's script</h3>
+        <p>We draft a script from your answers. You read it, edit anything, and approve it before it ever talks to a customer.</p>
+      </div>
+      <div class="step-card">
+        <div class="step-num">3</div>
+        <h3>Go live</h3>
+        <p>Connect your phone line and website chat, and your AI agent starts answering — day or night.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="section-tight">
+    <h2>Why business owners trust it with their phone line</h2>
+    <p class="lead">No fine print to hunt for — here's exactly what you're agreeing to.</p>
+    <div class="feature-grid">
+      <div class="feature-card">
+        <h3>Your customers' data stays yours</h3>
+        <p>Never sold, never shared, never used for anything except running your own AI agent.</p>
+      </div>
+      <div class="feature-card">
+        <h3>Always discloses it's an AI</h3>
+        <p>Every call and chat opens by saying so — a compliance requirement here, not a nice-to-have.</p>
+      </div>
+      <div class="feature-card">
+        <h3>14-day free trial, no card tricks</h3>
+        <p>You're not charged until the trial ends, and you can cancel before that with nothing owed.</p>
+      </div>
+      <div class="feature-card">
+        <h3>30-day money-back guarantee</h3>
+        <p>Not pulling its weight in your first 30 days? Tell us and we'll refund you in full, no questions asked.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="pricing">
+    <h2>Simple, transparent pricing</h2>
+    <p class="lead">No enterprise sales calls, no seat minimums — just a simple monthly price built for one-location home service businesses. Billed monthly in GBP, cancel anytime.</p>
+    <p class="price-anchor">Every plan includes a monthly allowance of call minutes, and extra minutes are just 25p — calls are never cut off.</p>
+
+    <p class="price-anchor">A part-time receptionist typically costs £1,500+/month, and traditional phone-answering services often charge £150–£400/month for business-hours-only coverage. Dispatch AI starts at £49/month for round-the-clock cover.</p>
+    <p class="trial-note">Every plan starts with a <b>14-day free trial</b> — you're not charged until it ends, and you can cancel any time before that with nothing owed.</p>
+        <div class="billing-toggle" id="billingToggle" style="display:none;">
+      <button class="billing-toggle-btn active" id="billingMonthlyBtn" type="button">Monthly</button>
+      <button class="billing-toggle-btn" id="billingAnnualBtn" type="button">Annual <span class="billing-save-badge">Save 15%</span></button>
+    </div>
+<div class="pricing-grid">
+      <div class="price-card" data-plan="solo">
+        <h3>Solo</h3>
+        <p class="price-desc">For sole traders who just need every call answered and the details sent to them.</p>
+        <div class="price-amount"><span class="amount">£49</span><span class="period">/ month</span></div>
+        <p style="margin:-6px 0 12px; font-size:12.5px; color:#6b7280;">≈ 30 typical calls a month, assuming about 5 minutes each</p>
+        <ul class="price-features">
+          <li><span class="check">✓</span> 150 call minutes / month</li>
+          <li><span class="check">✓</span> Answers every call, 24/7, in a British voice</li>
+          <li><span class="check">✓</span> Takes the job details and logs every job</li>
+          <li><span class="check">✓</span> Urgent calls flagged, and callers put through to your mobile</li>
+          <li><span class="check">✓</span> Missed-call text-back</li>
+        </ul>
+        <a class="btn btn-secondary btn-block" href="/onboard?plan=solo">Start free trial</a>
+      </div>
+
+      <div class="price-card" data-plan="starter">
+        <h3>Starter</h3>
+        <p class="price-desc">For a single line that just needs to stop missing calls.</p>
+        <div class="price-amount"><span class="amount">£119</span><span class="period">/ month</span></div>
+        <p style="margin:-6px 0 12px; font-size:12.5px; color:#6b7280;">≈ 80 typical calls a month, assuming about 5 minutes each</p>
+        <ul class="price-features">
+          <li><span class="check">✓</span> 400 call &amp; chat minutes / month</li>
+          <li><span class="check">✓</span> Everything in Solo</li>
+          <li><span class="check">✓</span> Website chat</li>
+          <li><span class="check">✓</span> Books jobs straight into your Google Calendar</li>
+          <li><span class="check">✓</span> Customers get a confirmation and can fix their own details</li>
+          <li><span class="check">✓</span> ServiceM8 job sync</li>
+        </ul>
+        <a class="btn btn-secondary btn-block" href="/onboard?plan=starter">Start free trial</a>
+      </div>
+
+      <div class="price-card featured">
+        <div class="price-badge">Best value</div>
+        <h3>Growth</h3>
+        <p class="price-desc">The same features as Starter with two and a half times the minutes, for busier firms.</p>
+        <div class="price-amount"><span class="amount">£229</span><span class="period">/ month</span></div>
+        <p style="margin:-6px 0 12px; font-size:12.5px; color:#6b7280;">≈ 200 typical calls a month, assuming about 5 minutes each</p>
+        <ul class="price-features">
+          <li><span class="check">✓</span> 1,000 call &amp; chat minutes / month</li>
+          <li><span class="check">✓</span> Everything in Starter</li>
+          <li><span class="check">✓</span> Lowest cost per minute</li>
+          <li><span class="check">✓</span> Priority email support</li>
+        </ul>
+        <a class="btn btn-primary btn-block" href="/onboard?plan=growth">Start free trial</a>
+      </div>
+
+      <div class="price-card">
+        <h3>Multi-Location</h3>
+        <p class="price-desc">For businesses running more than one location or phone line.</p>
+        <div class="price-amount"><span class="amount">Custom</span></div>
+        <ul class="price-features">
+          <li><span class="check">✓</span> Everything in Growth</li>
+          <li><span class="check">✓</span> Multiple locations / phone lines</li>
+          <li><span class="check">✓</span> Volume-based minute allowance</li>
+          <li><span class="check">✓</span> Dedicated onboarding</li>
+        </ul>
+        <a class="btn btn-secondary btn-block" href="mailto:hello@dispatchai.uk?subject=Multi-location%20enquiry">Get in touch</a>
+      </div>
+    </div>
+        <div class="guarantee-badge">
+      <span class="guarantee-icon">🛡️</span>
+      <p><b>Try it free for 14 days.</b> If Dispatch AI isn't pulling its weight in your first 30 days after that, tell us and we'll refund you in full — no questions asked.</p>
+    </div>
+<p class="pricing-footnote">Extra minutes beyond your plan's allowance are 25p/minute on every plan. No long-term contracts — cancel your subscription any time and billing stops immediately.</p>
+  </section>
+
+  <section class="section">
+    <h2>Common questions from trades in Manchester</h2>
+    <p class="lead">The things most owners ask before they hand their phone line to an AI.</p>
+    <div class="faq-list">
+      <details class="faq-item">
+        <summary>Do you have an office in Manchester?</summary>
+        <p>No. Dispatch AI is run online and works the same way anywhere in the UK. We don't have an office or staff in Manchester. What's local is your AI's phone number and the postcodes and areas you tell it you cover.</p>
+      </details>
+      <details class="faq-item">
+        <summary>Will I definitely get an 0161 number?</summary>
+        <p>We look for one based on your business postcode — 0161 also covers Stockport (SK), Oldham (OL) and Salford — and if none is free, you get a UK-wide 03 number instead, which costs callers no more than ringing an 01 or 02 number.</p>
+      </details>
+      <details class="faq-item">
+        <summary>We work across Greater Manchester. Does that cause problems?</summary>
+        <p>No. Just list every postcode district or town you cover, whatever the letters — M, SK, OL, BL, WN or WA. The AI uses that list, not the M postcode, to decide whether a caller is in your area.</p>
+      </details>
+      <details class="faq-item">
+        <summary>What happens to our current phone number?</summary>
+        <p>Your AI agent gets its own UK number. UK rules mean we need a photo ID and proof of address before it can go live, which you upload from your account; it's usually live within a few working days. Then you simply forward your existing number to it, so customers keep calling the number they already know. If you'd like the AI to put callers through to the same mobile, set it to forward only when you don't answer (we show you how).</p>
+      </details>
+      <details class="faq-item">
+        <summary>Can we review what it will say before it goes live?</summary>
+        <p>Always. Every script is drafted from your own answers, and you read, edit, and approve it before it's ever used on a real call or chat — the same review applies any time you edit it yourself later.</p>
+      </details>
+      <details class="faq-item">
+        <summary>What if it doesn't know the answer to something?</summary>
+        <p>It's built to say a team member will follow up rather than guess or make something up — the same rule that applies to your real script. A true emergency can also be routed straight to whoever you're already on-call to for it.</p>
+      </details>
+      <details class="faq-item">
+        <summary>Can we cancel or switch back easily?</summary>
+        <p>Yes — cancel any time from your own self-service account, no phone call or long-term contract required. Cancel during your 14-day free trial and you're never charged at all; cancel after that and billing stops immediately, with access until the end of what you already paid for.</p>
+      </details>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="cta-banner">
+      <h2>Stop losing Manchester jobs to a missed call.</h2>
+      <p>Get your draft script in about 10 minutes and see exactly what your AI will say before it ever answers a real call.</p>
+      <a class="btn btn-primary" href="/onboard">Set up my AI agent</a>
+    </div>
+  </section>
+
+      <footer>Dispatch AI — AI phone &amp; chat agents for home service businesses. Also built for <a href="/plumbers">plumbers</a>, <a href="/heating-engineers">heating engineers</a> and <a href="/electricians">electricians</a>, and for trades in <a href="/leeds">Leeds</a> and <a href="/birmingham">Birmingham</a>, or see the <a href="/">full overview</a>. · <a href="/terms">Terms</a> · <a href="/privacy">Privacy</a> · <a href="mailto:hello@dispatchai.uk">hello@dispatchai.uk</a><br><span style="opacity:.8;">{{BUSINESS_FOOTER_LINE}}</span></footer>
+</div>
+
+<script>
+const chatLog = document.getElementById('chatLog');
+const chatInput = document.getElementById('chatInput');
+const sendBtn = document.getElementById('sendBtn');
+const demoModeBanner = document.getElementById('demoModeBanner');
+
+const demoBadgeText = document.getElementById('demoBadgeText');
+const demoPersonalize = document.getElementById('demoPersonalize');
+const demoPersonalizedNote = document.getElementById('demoPersonalizedNote');
+const demoPersonalizedName = document.getElementById('demoPersonalizedName');
+const demoCompanyInput = document.getElementById('demoCompanyInput');
+const demoTradeInput = document.getElementById('demoTradeInput');
+const personalizeBtn = document.getElementById('personalizeBtn');
+const changeDemoLink = document.getElementById('changeDemoLink');
+
+let history = [
+  { role: 'assistant', content: "Thanks for calling Summit Plumbing & Drainage, this is your AI assistant — how can I help today?" }
+];
+let demoCompanyName = null;
+let demoTrade = '';
+
+function addBubble(role, text) {
+  const msg = document.createElement('div');
+  msg.className = 'msg ' + (role === 'user' ? 'user' : 'ai');
+  const bubble = document.createElement('div');
+  bubble.className = 'bubble';
+  bubble.textContent = text;
+  msg.appendChild(bubble);
+  chatLog.appendChild(msg);
+  chatLog.scrollTop = chatLog.scrollHeight;
+}
+
+function personalizeDemo() {
+  const name = demoCompanyInput.value.trim();
+  if (!name) { demoCompanyInput.focus(); return; }
+  demoCompanyName = name;
+  demoTrade = demoTradeInput.value;
+
+  const greeting = `Thanks for calling ${name}, this is your AI assistant — how can I help today?`;
+  history = [{ role: 'assistant', content: greeting }];
+  chatLog.innerHTML = '';
+  addBubble('ai', greeting);
+  demoModeBanner.style.display = 'none';
+
+  demoBadgeText.textContent = `Live demo — personalised for "${name}"`;
+  demoPersonalize.style.display = 'none';
+  demoPersonalizedNote.style.display = 'block';
+  demoPersonalizedName.textContent = name;
+}
+
+personalizeBtn.addEventListener('click', personalizeDemo);
+demoCompanyInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') personalizeDemo(); });
+changeDemoLink.addEventListener('click', () => {
+  demoPersonalize.style.display = 'block';
+  demoPersonalizedNote.style.display = 'none';
+  demoCompanyInput.focus();
+});
+
+async function sendMessage() {
+  const text = chatInput.value.trim();
+  if (!text) return;
+  chatInput.value = '';
+  addBubble('user', text);
+  history.push({ role: 'user', content: text });
+
+  addBubble('ai', '…');
+  const placeholder = chatLog.lastElementChild;
+
+  try {
+    const res = await fetch('/api/chat', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ messages: history, companyName: demoCompanyName, trade: demoTrade })
+    });
+    const data = await res.json();
+    placeholder.remove();
+    addBubble('ai', data.text || 'Sorry, something went wrong.');
+    history.push({ role: 'assistant', content: data.text || '' });
+    if (data.demoMode) demoModeBanner.style.display = 'block';
+  } catch (err) {
+    placeholder.remove();
+    addBubble('ai', 'Sorry, something went wrong reaching the AI.');
+  }
+}
+
+sendBtn.addEventListener('click', sendMessage);
+chatInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') sendMessage(); });
+const calcMissedCalls = document.getElementById('calcMissedCalls');
+const calcJobValue = document.getElementById('calcJobValue');
+const calcMissedCallsValue = document.getElementById('calcMissedCallsValue');
+const calcJobValueValue = document.getElementById('calcJobValueValue');
+const calcMonthlyLoss = document.getElementById('calcMonthlyLoss');
+const calcAnnualLoss = document.getElementById('calcAnnualLoss');
+
+const CALC_CONVERSION_RATE = 1 / 3;
+const CALC_WEEKS_PER_MONTH = 4.33;
+
+function formatCalcNumber(n) {
+  return Math.round(n).toLocaleString('en-GB');
+}
+
+function updateCalculator() {
+  const missedCalls = Number(calcMissedCalls.value);
+  const jobValue = Number(calcJobValue.value);
+
+  calcMissedCallsValue.textContent = missedCalls;
+  calcJobValueValue.textContent = formatCalcNumber(jobValue);
+
+  const monthlyLoss = missedCalls * CALC_WEEKS_PER_MONTH * CALC_CONVERSION_RATE * jobValue;
+  const annualLoss = monthlyLoss * 12;
+
+  calcMonthlyLoss.textContent = formatCalcNumber(monthlyLoss);
+  calcAnnualLoss.textContent = formatCalcNumber(annualLoss);
+}
+
+calcMissedCalls.addEventListener('input', updateCalculator);
+calcJobValue.addEventListener('input', updateCalculator);
+updateCalculator();
+const billingMonthlyBtn = document.getElementById('billingMonthlyBtn');
+const billingAnnualBtn = document.getElementById('billingAnnualBtn');
+const starterCard = document.querySelector('.pricing-grid .price-card[data-plan="starter"]');
+const growthCard = document.querySelector('.pricing-grid .price-card.featured');
+const starterPriceEl = starterCard.querySelector('.amount');
+const starterPeriodEl = starterCard.querySelector('.period');
+const growthPriceEl = growthCard.querySelector('.amount');
+const growthPeriodEl = growthCard.querySelector('.period');
+
+const ANNUAL_DISCOUNT = 0.15;
+const STARTER_MONTHLY = 119;
+const GROWTH_MONTHLY = 229;
+
+function setBillingPeriod(isAnnual) {
+  billingMonthlyBtn.classList.toggle('active', !isAnnual);
+  billingAnnualBtn.classList.toggle('active', isAnnual);
+
+  if (isAnnual) {
+    const starterEquiv = Math.round(STARTER_MONTHLY * (1 - ANNUAL_DISCOUNT));
+    const growthEquiv = Math.round(GROWTH_MONTHLY * (1 - ANNUAL_DISCOUNT));
+    starterPriceEl.textContent = `£${starterEquiv}`;
+    starterPeriodEl.textContent = '/ month, billed annually';
+    growthPriceEl.textContent = `£${growthEquiv}`;
+    growthPeriodEl.textContent = '/ month, billed annually';
+  } else {
+    starterPriceEl.textContent = `£${STARTER_MONTHLY}`;
+    starterPeriodEl.textContent = '/ month';
+    growthPriceEl.textContent = `£${GROWTH_MONTHLY}`;
+    growthPeriodEl.textContent = '/ month';
+  }
+}
+
+billingMonthlyBtn.addEventListener('click', () => setBillingPeriod(false));
+billingAnnualBtn.addEventListener('click', () => setBillingPeriod(true));
+// --- Visual polish: scroll-reveal, CTA pulse support, hero typing intro,
+// and a nav bar that condenses slightly once scrolled -- all skip their
+// animated state entirely when the visitor's system asks for reduced
+// motion, and the scroll-reveal is safe with JavaScript off too (nothing
+// is hidden until this script actually runs and adds js-reveal-ready).
+const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+const siteHeader = document.querySelector('header');
+function updateHeaderScrollState() {
+  siteHeader.classList.toggle('scrolled', window.scrollY > 10);
+}
+window.addEventListener('scroll', updateHeaderScrollState, { passive: true });
+updateHeaderScrollState();
+
+document.body.classList.add('js-reveal-ready');
+const revealGroups = document.querySelectorAll('.steps, .feature-grid, .pricing-grid, .faq-list');
+revealGroups.forEach((group) => {
+  Array.from(group.children).forEach((child, i) => {
+    child.classList.add('reveal');
+    child.style.transitionDelay = prefersReducedMotion ? '0s' : `${i * 80}ms`;
+  });
+});
+document.querySelectorAll('.calc-card, .cta-banner, .guarantee-badge').forEach((el) => el.classList.add('reveal'));
+
+if (prefersReducedMotion || !('IntersectionObserver' in window)) {
+  document.querySelectorAll('.reveal').forEach((el) => el.classList.add('is-visible'));
+} else {
+  const revealObserver = new IntersectionObserver((entries) => {
+    entries.forEach((entry) => {
+      if (entry.isIntersecting) {
+        entry.target.classList.add('is-visible');
+        revealObserver.unobserve(entry.target);
+      }
+    });
+  }, { threshold: 0.15 });
+  document.querySelectorAll('.reveal').forEach((el) => revealObserver.observe(el));
+}
+
+function animateCountUp(el, endValue) {
+  const duration = 600;
+  const start = performance.now();
+  function tick(now) {
+    const progress = Math.min((now - start) / duration, 1);
+    el.textContent = formatCalcNumber(endValue * progress);
+    if (progress < 1) requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+}
+const calcCardEl = document.querySelector('.calc-card');
+if (calcCardEl && !prefersReducedMotion && 'IntersectionObserver' in window) {
+  const calcObserver = new IntersectionObserver((entries) => {
+    entries.forEach((entry) => {
+      if (entry.isIntersecting) {
+        animateCountUp(calcMonthlyLoss, Number(calcMonthlyLoss.textContent.replace(/,/g, '')));
+        animateCountUp(calcAnnualLoss, Number(calcAnnualLoss.textContent.replace(/,/g, '')));
+        calcObserver.unobserve(entry.target);
+      }
+    });
+  }, { threshold: 0.4 });
+  calcObserver.observe(calcCardEl);
+}
+
+(function playHeroTypingIntro() {
+  const firstBubble = chatLog.querySelector('.msg.ai');
+  if (!firstBubble || prefersReducedMotion) return;
+  firstBubble.style.display = 'none';
+  const indicator = document.createElement('div');
+  indicator.className = 'msg ai';
+  indicator.innerHTML = '<div class="bubble typing-indicator"><span></span><span></span><span></span></div>';
+  chatLog.insertBefore(indicator, firstBubble);
+  setTimeout(() => {
+    indicator.remove();
+    firstBubble.style.display = '';
+    firstBubble.classList.add('bubble-enter');
+  }, 900);
+})();
+
+
+
+</script>
+<script type="module">
+// Live, in-browser "talk to it now" voice demo -- lets a visitor talk to a
+// real Retell voice agent through their own mic, no phone number or sign-up
+// needed. Uses Retell's newer public-key web-call flow (RetellClient from
+// retell-client-js-sdk 3.x), loaded straight from a CDN since this project
+// has no frontend build step. The agent_id and public key both come from
+// /api/demo/voice-agent -- server.js creates the demo agent once (lazily,
+// the first time anyone tries this) and caches it, so this never creates a
+// new one per visitor. If RETELL_PUBLIC_KEY isn't set up on the server yet,
+// that route returns demoMode:true and this just shows a friendly fallback
+// message instead of a dead button.
+import { RetellClient } from 'https://cdn.jsdelivr.net/npm/retell-client-js-sdk@3.0.1/+esm';
+
+
+const voiceDemoBtn = document.getElementById('voiceDemoBtn');
+const voiceDemoIdle = document.getElementById('voiceDemoIdle');
+const voiceDemoControls = document.getElementById('voiceDemoControls');
+const voiceDemoStatus = document.getElementById('voiceDemoStatus');
+const voiceDemoMuteBtn = document.getElementById('voiceDemoMuteBtn');
+const voiceDemoEndBtn = document.getElementById('voiceDemoEndBtn');
+const voiceDemoUnavailable = document.getElementById('voiceDemoUnavailable');
+
+let retellClient = null;
+let activeCall = null;
+let isMuted = false;
+
+function showUnavailable() {
+  voiceDemoIdle.style.display = 'none';
+  voiceDemoControls.style.display = 'none';
+  voiceDemoUnavailable.style.display = 'block';
+}
+
+function resetToIdle() {
+  voiceDemoControls.style.display = 'none';
+  voiceDemoIdle.style.display = 'flex';
+  voiceDemoBtn.disabled = false;
+  voiceDemoBtn.textContent = '🎤 Talk to it live';
+  isMuted = false;
+  voiceDemoMuteBtn.textContent = 'Mute';
+  activeCall = null;
+}
+
+async function startVoiceDemo() {
+  voiceDemoBtn.disabled = true;
+  voiceDemoBtn.textContent = 'Connecting…';
+
+  let data;
+  try {
+    const res = await fetch('/api/demo/voice-agent', { method: 'POST' });
+    data = await res.json();
+  } catch (err) {
+    console.error('Voice demo: failed to reach server:', err);
+    return showUnavailable();
+  }
+
+  if (!data || data.demoMode || !data.agentId || !data.publicKey) {
+    return showUnavailable();
+  }
+
+  try {
+    if (!retellClient) {
+      retellClient = new RetellClient({ key: data.publicKey });
+    }
+
+    activeCall = retellClient.createWebCall({
+      agent_id: data.agentId,
+      hooks: {
+        onStatus: (status) => {
+          if (status === 'live') {
+            voiceDemoIdle.style.display = 'none';
+            voiceDemoControls.style.display = 'flex';
+            voiceDemoStatus.textContent = '🔴 Live — say hello!';
+          } else if (status === 'connecting') {
+            voiceDemoStatus.textContent = 'Connecting…';
+          }
+        },
+        onEnd: () => resetToIdle(),
+        onError: (err) => {
+          console.error('Voice demo call error:', err);
+          resetToIdle();
+        },
+      },
+    });
+
+    await activeCall.ready;
+  } catch (err) {
+    console.error('Voice demo: could not start call (mic permission or connection issue):', err);
+    resetToIdle();
+  }
+}
+
+voiceDemoBtn.addEventListener('click', startVoiceDemo);
+
+voiceDemoMuteBtn.addEventListener('click', () => {
+  if (!activeCall) return;
+  isMuted = !isMuted;
+  if (isMuted) {
+    activeCall.mute();
+    voiceDemoMuteBtn.textContent = 'Unmute';
+  } else {
+    activeCall.unmute();
+    voiceDemoMuteBtn.textContent = 'Mute';
+  }
+});
+
+voiceDemoEndBtn.addEventListener('click', async () => {
+  if (activeCall) {
+    try { await activeCall.end(); } catch (err) { /* already ending/ended */ }
+  }
+  resetToIdle();
+});
+</script>
+<div id="cookieBanner" style="display:none; position:fixed; left:16px; right:16px; bottom:16px; z-index:9999; background:#15181d; border:1px solid #262b32; border-radius:12px; padding:16px 18px; color:#efe9dd; font-family:system-ui,sans-serif; font-size:13.5px; max-width:480px; margin:0 auto; box-shadow:0 8px 24px rgba(0,0,0,0.4);">
+  <p style="margin:0 0 12px; color:#8e95a0;">We use a small amount of analytics (Google Analytics) to see how visitors use this site. No ads, nothing sold. <a href="/privacy" style="color:#e3a855;">Privacy Policy</a></p>
+  <div style="display:flex; gap:10px;">
+    <button id="cookieAccept" style="flex:1; background:#e3a855; color:#0b0d10; border:none; border-radius:8px; padding:9px 14px; font-weight:600; font-size:13.5px; cursor:pointer;">Accept</button>
+    <button id="cookieDecline" style="flex:1; background:transparent; color:#8e95a0; border:1px solid #262b32; border-radius:8px; padding:9px 14px; font-weight:600; font-size:13.5px; cursor:pointer;">Decline</button>
+  </div>
+</div>
+<script>
+(function () {
+  var consent = localStorage.getItem('dispatchai_cookie_consent');
+  var banner = document.getElementById('cookieBanner');
+  if (!consent) { banner.style.display = 'block'; }
+  document.getElementById('cookieAccept').addEventListener('click', function () {
+    localStorage.setItem('dispatchai_cookie_consent', 'granted');
+    gtag('consent', 'update', { analytics_storage: 'granted' });
+    banner.style.display = 'none';
+  });
+  document.getElementById('cookieDecline').addEventListener('click', function () {
+    localStorage.setItem('dispatchai_cookie_consent', 'denied');
+    banner.style.display = 'none';
+  });
+})();
+</script>
+</body>
+</html>

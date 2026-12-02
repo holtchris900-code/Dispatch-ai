@@ -914,7 +914,7 @@ BOOKING_TOOLS.push({
       customerPhone: { type: 'string' },
       customerEmail: { type: 'string' },
       customerAddress: { type: 'string', description: 'Address where the work is needed, including the postcode' },
-      jobDescription: { type: 'string', description: 'What they want done, in their own words' },
+      jobDescription: { type: 'string', description: 'What they want done, in their own words, including any boiler or appliance make and fault or error code they mention' },
       preferredTime: {
         type: 'string',
         description: "Whatever they said about timing, in their own words (e.g. 'tomorrow afternoon', 'whenever is cheapest') -- not necessarily a confirmed booking",
@@ -1631,6 +1631,10 @@ function serveStaticFile(req, res, urlPath) {
     '/client-login': 'client-login.html',
     '/plumbers': 'plumbers.html',
     '/electricians': 'electricians.html',
+    '/heating-engineers': 'heating-engineers.html',
+    '/leeds': 'leeds.html',
+    '/manchester': 'manchester.html',
+    '/birmingham': 'birmingham.html',
     '/terms': 'terms.html',
     '/privacy': 'privacy.html',
   };
@@ -1650,7 +1654,7 @@ function serveStaticFile(req, res, urlPath) {
       return res.end('Not found');
     }
     const ext = path.extname(filePath);
-       const supportChatPages = ['index.html', 'plumbers.html', 'electricians.html', 'client-login.html', 'client-portal.html', 'customer-portal.html', 'success.html', 'widget-guide.html', 'privacy.html', 'terms.html'];
+       const supportChatPages = ['index.html', 'plumbers.html', 'electricians.html', 'heating-engineers.html', 'leeds.html', 'manchester.html', 'birmingham.html', 'client-login.html', 'client-portal.html', 'customer-portal.html', 'success.html', 'widget-guide.html', 'privacy.html', 'terms.html'];
     if (ext === '.html' && supportChatPages.includes(path.basename(filePath))) {
       content = Buffer.from(String(content).replace('</body>', '<script src="/support-widget.js" defer></script>\n</body>'));
     } 
