@@ -363,9 +363,17 @@ async function advanceNumberSetup(clientRecord) {
         );
         return;
       }
+      // UK-wide 03 backup: only offered to the order when the national
+      // group is approved; otherwise ordering behaves exactly as before.
+      let nationalRequirementGroupId;
+      if (setup.nationalRequirementGroupId) {
+        const nationalStatus = await numberVerification.checkGroupStatus(setup.nationalRequirementGroupId).catch(() => 'pending');
+        if (nationalStatus === 'approved') nationalRequirementGroupId = setup.nationalRequirementGroupId;
+      }
       const order = await numberVerification.orderNumberForClient({
         clientId: clientRecord.id,
         requirementGroupId: setup.requirementGroupId,
+        nationalRequirementGroupId,
         town: setup.town,
         postcode: setup.postcode,
         phone: setup.phone,
@@ -373,7 +381,7 @@ async function advanceNumberSetup(clientRecord) {
         preferredAreaCode: setup.preferredAreaCode,
       });
       db.updateClient(clientRecord.id, {
-        numberSetup: { ...setup, status: 'ordered', failReason: null, orderId: order.orderId, phoneNumber: order.phoneNumber, orderedAt: new Date().toISOString() },
+        numberSetup: { ...setup, status: 'ordered', failReason: null, orderId: order.orderId, phoneNumber: order.phoneNumber, numberType: order.numberType || 'local', orderedAt: new Date().toISOString() },
       });
       return;
     }
@@ -2544,7 +2552,7 @@ const server = http.createServer(async (req, res) => {
       if (problem) return sendJson(res, 400, { error: problem });
 
       try {
-        const { requirementGroupId, missing, submitError } = await numberVerification.submitVerification({
+        const { requirementGroupId, missing, submitError, nationalRequirementGroupId, nationalMissing = [] } = await numberVerification.submitVerification({
           clientId: clientRecord.id,
           details: { ...details, trade: clientRecord.intake?.trades || '' },
         });
@@ -2552,18 +2560,23 @@ const server = http.createServer(async (req, res) => {
           numberSetup: {
             status: 'submitted',
             requirementGroupId,
+            nationalRequirementGroupId: nationalRequirementGroupId || null,
+            nationalMissing,
             town: String(details.town || '').trim(),
             postcode: String(details.postcode || '').trim(),
             phone: String(details.phone || '').trim(),
             submittedAt: new Date().toISOString(),
           },
         });
-        if (missing.length || submitError) {
+        if (missing.length || submitError || nationalMissing.length) {
           const parts = [];
           if (missing.length) {
             parts.push(`Telnyx asked for something this app didn't fill in automatically:\n\n- ${missing.join('\n- ')}`);
           }
           if (submitError) parts.push(`Submitting the details for approval failed:\n\n${submitError}`);
+          if (nationalMissing.length) {
+            parts.push(`For the UK-wide 03 number backup (requirement group ${nationalRequirementGroupId}), Telnyx also asked for:\n\n- ${nationalMissing.join('\n- ')}\n\nThis only matters if there's no local number for them -- their local number isn't affected.`);
+          }
           await emailFounder(
             `Dispatch AI -- check "${clientRecord.intake?.companyName}" phone number details`,
             `${clientRecord.intake?.companyName} sent their business details for a phone number.\n\n${parts.join('\n\n')}\n\nFix it on their requirement group (${requirementGroupId}) in the Telnyx portal: Numbers > Compliance > Requirement Groups, then tap Submit for Pre-approval. Their number order will go ahead once it's approved.`
