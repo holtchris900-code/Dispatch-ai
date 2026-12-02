@@ -19,6 +19,7 @@ const { buildConversationInsightPrompt, parseConversationInsight } = require('./
 const { buildFollowUpDraftPrompt, parseFollowUpDraft } = require('./lib/followUpPrompt');
 const { buildScriptSafetyCheckPrompt, parseScriptSafetyCheck } = require('./lib/scriptSafetyCheckPrompt');
 const { sendEmail } = require('./lib/emailClient');
+const { buildFounderSummary } = require('./lib/founderSummary');
 const { buildBookingConfirmationEmail } = require('./lib/bookingEmail');
 const { createCheckoutSession, verifyStripeSignature, createPortalSession, getCheckoutSession, createInvoiceItem, createRefund, cancelSubscriptionImmediately } = require('./lib/stripeClient');
 const { createPhoneAgent, updatePhoneAgentTools, retellWebhookToken, importPhoneNumber, PHONE_AGENT_TOOLS_VERSION, getAgentSnapshot, deletePhoneNumber } = require('./lib/retellClient');
@@ -464,7 +465,60 @@ setInterval(() => {
       advanceNumberSetup(client);
     }
   }
+  maybeSendFounderSummary();
 }, 15 * 60 * 1000).unref();
+
+// --- Founder's daily summary email ---------------------------------------
+// Sent once a day at 07:00 UK time (GMT or BST, worked out with Intl) to the
+// same address as the other founder emails. Checked on the 15-minute timer
+// above and shortly after start-up, so if the server was asleep at 07:00 it
+// goes out when it wakes -- but only for today, never for earlier days.
+// lastFounderSummaryDate is saved BEFORE sending, so a restart or redeploy
+// mid-send can't send it twice (it's put back if the send fails, to retry).
+// FOUNDER_SUMMARY_DISABLED=true turns it off.
+const FOUNDER_SUMMARY_HOUR = 7;
+let founderSummaryInProgress = false;
+
+function londonNow(date = new Date()) {
+  const parts = Object.fromEntries(
+    new Intl.DateTimeFormat('en-GB', {
+      timeZone: 'Europe/London', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+    }).formatToParts(date).map((p) => [p.type, p.value])
+  );
+  return { date: `${parts.year}-${parts.month}-${parts.day}`, hour: Number(parts.hour), minute: Number(parts.minute) };
+}
+
+async function maybeSendFounderSummary(now = new Date()) {
+  if (String(process.env.FOUNDER_SUMMARY_DISABLED || '').toLowerCase() === 'true') return { skipped: 'disabled' };
+  const founderEmail = process.env.FOLLOWUP_REPLY_TO;
+  if (!founderEmail) return { skipped: 'no founder email' };
+  const london = londonNow(now);
+  if (london.hour < FOUNDER_SUMMARY_HOUR) return { skipped: 'before 07:00' };
+  const previous = db.getAppSetting('lastFounderSummaryDate');
+  if (previous === london.date) return { skipped: 'already done today' };
+  if (founderSummaryInProgress) return { skipped: 'in progress' };
+  founderSummaryInProgress = true;
+  db.setAppSetting('lastFounderSummaryDate', london.date);
+  try {
+    const summary = buildFounderSummary({ db, until: now, since: new Date(now.getTime() - 24 * 60 * 60 * 1000), trialDays: FREE_TRIAL_DAYS });
+    if (!summary.hasActivity) return { skipped: 'nothing to report' };
+    const result = await sendEmail({ to: founderEmail, subject: summary.subject, text: summary.text, html: summary.html, fromName: 'Dispatch AI' });
+    if (!result || result.demoMode || result.success === false) {
+      db.setAppSetting('lastFounderSummaryDate', previous);
+      return { skipped: 'email not sent', result };
+    }
+    return { sent: true };
+  } catch (err) {
+    db.setAppSetting('lastFounderSummaryDate', previous);
+    console.error('Daily founder summary failed:', err.message || err);
+    return { error: err.message || String(err) };
+  } finally {
+    founderSummaryInProgress = false;
+  }
+}
+
+// Catch up shortly after start-up (e.g. the server was asleep at 07:00).
+setTimeout(() => maybeSendFounderSummary(), 20 * 1000).unref();
 
 // Reads a JSON body up to 15MB -- only for the verification form, which
 // carries a photo or PDF of the client's ID. Every other route keeps
@@ -1508,7 +1562,7 @@ function readRawBody(req) {
 // but the console logs a loud warning until a real password is set in
 // Render's environment variables.
 function isProtectedPath(pathname) {
-  return pathname === '/dashboard' || pathname.startsWith('/api/clients');
+  return pathname === '/dashboard' || pathname.startsWith('/api/clients') || pathname.startsWith('/api/founder-summary');
 }
 
 function checkDashboardAuth(req) {
@@ -3491,6 +3545,15 @@ try{var r=await fetch('/api/clients/'+id+'/replace-number',{method:'POST',header
     // route): pushes the latest prompt + tools to every client's phone agent
     // right now and shows what Retell has before and after, so it's obvious
     // whether an update actually reached the agent that answers calls.
+    // Founder-only (dashboard login): the daily summary for the last 24
+    // hours, any time, without sending anything.
+    if (pathname === '/api/founder-summary/preview' && req.method === 'GET') {
+      const now = new Date();
+      const summary = buildFounderSummary({ db, until: now, since: new Date(now.getTime() - 24 * 60 * 60 * 1000), trialDays: FREE_TRIAL_DAYS });
+      res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
+      return res.end(summary.html);
+    }
+
     if (pathname === '/api/clients/phone-agent-check' && req.method === 'GET') {
       const toolsBaseUrl = `${url.protocol}//${url.host}`;
       const report = [];
