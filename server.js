@@ -50,6 +50,10 @@ const PUBLIC_BASE_URL_SETTING = String(process.env.PUBLIC_BASE_URL || '').trim()
 const PUBLIC_BASE_URL = PUBLIC_BASE_URL_SETTING || 'https://dispatch-ai-pd2p.onrender.com';
 // Base for a customer-facing link built while handling a request:
 // PUBLIC_BASE_URL when it's set, otherwise the host this request came in on.
+// Full dashboard address for founder emails (a bare "/dashboard" isn't a
+// clickable link in an email).
+const FOUNDER_DASHBOARD_URL = `${PUBLIC_BASE_URL_SETTING || 'https://www.dispatchai.uk'}/dashboard`;
+
 function publicBaseUrl(url) {
   return PUBLIC_BASE_URL_SETTING || `${url.protocol}//${url.host}`;
 }
@@ -187,7 +191,7 @@ async function notifyFounder({ companyName, reason }) {
     await sendEmail({
       to: founderEmail,
       subject: `Dispatch AI -- "${companyName}" needs your review`,
-      text: `A new signup needs a manual look before their AI agent's script can go out.\n\nBusiness: ${companyName}\nWhy: ${reason}\n\nCheck it in your dashboard: /dashboard`,
+      text: `A new signup needs a manual look before their AI agent's script can go out.\n\nBusiness: ${companyName}\nWhy: ${reason}\n\nCheck it in your dashboard: ${FOUNDER_DASHBOARD_URL}`,
       fromName: 'Dispatch AI',
     });
    } catch (err) {
@@ -219,7 +223,7 @@ async function notifyFounderUrgent({ subject, details }) {
     await sendEmail({
       to: founderEmail,
       subject: `Dispatch AI -- urgent: ${subject}`,
-      text: `${details}\n\nCheck it in your dashboard: /dashboard`,
+      text: `${details}\n\nCheck it in your dashboard: ${FOUNDER_DASHBOARD_URL}`,
       fromName: 'Dispatch AI',
     });
   } catch (err) {
@@ -1690,6 +1694,15 @@ const server = http.createServer(async (req, res) => {
 
        if (!verification.valid) {
         console.error('Stripe webhook rejected:', verification.reason);
+        // Leftover test-mode events (e.g. from an old test endpoint) aren't a
+        // problem worth an urgent email. The body is unverified, so this only
+        // decides whether to email -- the event is still rejected either way.
+        let unverifiedLivemode;
+        try { unverifiedLivemode = JSON.parse(rawBody.toString('utf8')).livemode; } catch (err) { /* unparseable: alert as before */ }
+        if (unverifiedLivemode === false) {
+          console.log('Stripe webhook rejected was a test-mode event (livemode: false) -- not emailing an alert.');
+          return sendJson(res, 400, { error: `Invalid webhook: ${verification.reason}` });
+        }
         await notifyFounderUrgent({
           subject: 'a Stripe webhook was rejected',
           details: `Stripe sent a webhook that failed signature verification (reason: ${verification.reason}). If this keeps happening, STRIPE_WEBHOOK_SECRET in Render is probably wrong or out of date -- while it's wrong, paying customers can get stuck looking like they haven't paid, because this event never gets processed.`,
@@ -4350,7 +4363,7 @@ async function notifyFounderOfPendingMarketingEmail({ companyName, kind }) {
     await sendEmail({
       to: founderEmail,
       subject: 'Dispatch AI -- a marketing email needs your approval',
-      text: `The daily email-marketing agent drafted ${kindLabel} for "${companyName}" and is holding it for your approval before sending.\n\nReview it in your dashboard: /dashboard`,
+      text: `The daily email-marketing agent drafted ${kindLabel} for "${companyName}" and is holding it for your approval before sending.\n\nReview it in your dashboard: ${FOUNDER_DASHBOARD_URL}`,
       fromName: 'Dispatch AI',
     });
   } catch (err) {
