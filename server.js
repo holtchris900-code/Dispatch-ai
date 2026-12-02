@@ -914,7 +914,7 @@ BOOKING_TOOLS.push({
       customerPhone: { type: 'string' },
       customerEmail: { type: 'string' },
       customerAddress: { type: 'string', description: 'Address where the work is needed, including the postcode' },
-      jobDescription: { type: 'string', description: 'What they want done, in their own words' },
+      jobDescription: { type: 'string', description: 'What they want done, in their own words, including any boiler or appliance make and fault or error code they mention' },
       preferredTime: {
         type: 'string',
         description: "Whatever they said about timing, in their own words (e.g. 'tomorrow afternoon', 'whenever is cheapest') -- not necessarily a confirmed booking",
