@@ -14,6 +14,7 @@ const { callClaude } = require('./lib/claude');
 const { buildScriptGenerationPrompt, DEMO_SYSTEM_PROMPT, buildPersonalizedDemoPrompt } = require('./lib/scriptPrompt');
 const { demoPromptFor } = require('./lib/demoPrompts');
 const { HELP_CHAT_SYSTEM_PROMPT } = require('./lib/helpChatPrompt');
+const { isWithinBusinessHours } = require('./lib/businessHours');
 const { buildWidgetChatSystemPrompt } = require('./lib/widgetChatPrompt');
 const { buildConversationInsightPrompt, parseConversationInsight } = require('./lib/conversationInsightPrompt');
 const { buildFollowUpDraftPrompt, parseFollowUpDraft } = require('./lib/followUpPrompt');
@@ -927,7 +928,7 @@ const BOOKING_TOOLS = [
 BOOKING_TOOLS.push({
   name: 'flag_emergency',
   description:
-    "Call this IMMEDIATELY the moment the visitor describes a genuine emergency as defined in this business's own approved script (e.g. a gas smell, a burst pipe or active flooding, no heat in freezing weather, exposed wiring) -- this alerts the business right away, it does not just save a note for later. Do not wait until the end of the conversation to call it.",
+    "Call this IMMEDIATELY the moment the visitor describes a genuine emergency (this always includes a gas smell or carbon monoxide, plus anything in the business's own emergency definition) -- this alerts the business right away, it does not just save a note for later. Do not wait until the end of the conversation to call it.",
   input_schema: {
     type: 'object',
     properties: {
@@ -941,7 +942,7 @@ BOOKING_TOOLS.push({
 BOOKING_TOOLS.push({
   name: 'log_job_request',
   description:
-    "Call this once -- and only once -- per customer, as soon as you know what job or service they want done AND have at least one way to reach them (a name plus a phone number or email). Call it even if you go on to book a specific appointment time with book_appointment right after -- this is what lets the business see every real job request, not just the ones that get booked on the spot. Don't call it again just because they mention more detail afterwards.",
+    "Call this as soon as you know what job or service they want done AND have at least one way to reach them (a name plus a phone number or email). Call it even if you go on to book a specific appointment time with book_appointment right after -- this is what lets the business see every real job request, not just the ones that get booked on the spot. Before calling it, repeat their email and phone number back exactly as written and ask them to confirm. If they correct any detail afterwards, call it again with the corrected details -- it updates the same job instead of adding a new one.",
   input_schema: {
     type: 'object',
     properties: {
@@ -961,7 +962,7 @@ BOOKING_TOOLS.push({
 BOOKING_TOOLS.push({
   name: 'reschedule_appointment',
   description:
-    "Move an existing CONFIRMED appointment to a new date and time. Ask the customer for the phone number their original appointment was booked under so the right one can be found, and ALWAYS call check_availability on the new time before offering or confirming it. If no matching appointment is found, tell the customer you can't find a booking under that number -- don't guess, and don't book a brand-new appointment instead without saying so.",
+    "Move an existing CONFIRMED appointment to a new date and time. Ask the customer for the phone number their original appointment was booked under so the right one can be found. Call it first WITHOUT confirmed: it finds the booking and tells you its date, time and job without changing anything. Read that back and ask the customer to confirm it's the one, and ALWAYS call check_availability on the new time. Only then call it again with confirmed: true to move it. If no matching appointment is found, tell the customer you can't find a booking under that number -- don't guess, and don't book a brand-new appointment instead without saying so.",
   input_schema: {
     type: 'object',
     properties: {
@@ -969,6 +970,7 @@ BOOKING_TOOLS.push({
       newDate: { type: 'string', description: 'YYYY-MM-DD' },
       newStartTime: { type: 'string', description: '24-hour HH:MM' },
       durationMinutes: { type: 'integer' },
+      confirmed: { type: 'boolean', description: 'true only once the customer has confirmed the booking you read back is theirs' },
     },
     required: ['customerPhone', 'newDate', 'newStartTime'],
   },
@@ -976,15 +978,32 @@ BOOKING_TOOLS.push({
 BOOKING_TOOLS.push({
   name: 'cancel_appointment',
   description:
-    "Cancel an existing CONFIRMED appointment. Ask the customer for the phone number their original appointment was booked under so the right one can be found, and confirm with them that they actually want to cancel before calling this -- it can't be undone from this conversation. If no matching appointment is found, tell the customer you can't find a booking under that number.",
+    "Cancel an existing CONFIRMED appointment. Ask the customer for the phone number their original appointment was booked under so the right one can be found. Call it first WITHOUT confirmed: it finds the booking and tells you its date, time and job without changing anything. Read that back, check it's the one and that they really want to cancel (it can't be undone from this conversation), then call it again with confirmed: true. If no matching appointment is found, tell the customer you can't find a booking under that number.",
   input_schema: {
     type: 'object',
     properties: {
       customerPhone: { type: 'string', description: 'The phone number the original appointment was booked under' },
+      confirmed: { type: 'boolean', description: 'true only once the customer has confirmed the booking you read back is theirs and they want it cancelled' },
     },
     required: ['customerPhone'],
   },
 });
+
+// Tools may send true or "true".
+function isConfirmedFlag(value) {
+  return value === true || value === 'true';
+}
+
+// The booking the AI found, in words it can read back to the customer.
+function describeBookingForAi(appt) {
+  return {
+    when: formatApptForHuman(appt.startAt, appt.timeZone),
+    date: String(appt.startAt || '').slice(0, 10),
+    job: appt.description || '(no job description saved)',
+    name: appt.customerName || '',
+    address: appt.customerAddress || '',
+  };
+}
 
 async function executeBookingTool(name, input, clientRecord, source = 'website chat widget', callId = null) {
   const timeZone = clientRecord.intake?.timeZone || 'Europe/London';
@@ -1064,7 +1083,7 @@ async function executeBookingTool(name, input, clientRecord, source = 'website c
     if (channels.length === 0) {
       return {
         alerted: false,
-        note: "Couldn't reach the business automatically just now. Still treat this as urgent -- tell the caller a team member will follow up as soon as possible, and don't say anyone has been alerted.",
+        note: "Couldn't reach the business automatically just now. Still treat this as urgent -- tell the caller a team member will follow up as soon as possible, and don't say anyone has been alerted. For gas or carbon monoxide, remind them to ring 0800 111 999 (or 999 if anyone feels unwell) now.",
       };
     }
     const joined = channels.length > 1 ? channels.slice(0, -1).join(', ') + ' and ' + channels[channels.length - 1] : channels[0];
@@ -1073,7 +1092,7 @@ async function executeBookingTool(name, input, clientRecord, source = 'website c
       called,
       texted,
       emailed,
-      note: `Done: ${joined}. Tell the caller it's been flagged as urgent and someone will be in touch as soon as possible.`,
+      note: `Done: ${joined}. Tell them the business has been alerted and will contact them as soon as possible. For gas or carbon monoxide, remind them to ring 0800 111 999 (or 999 if anyone feels unwell) first.`,
     };
   }
   if (name === 'log_job_request') {
@@ -1158,6 +1177,23 @@ async function executeBookingTool(name, input, clientRecord, source = 'website c
       free: false,
       booked: false,
       note: `That time (${requestedDate} ${requestedTime}) has already passed. Right now it is ${nowText}. Work out the date again from today and ask the customer for a time in the future.`,
+    };
+  }
+  // Business hours from the sign-up form, when they can be read reliably
+  // (see lib/businessHours.js) -- otherwise this is left to the prompt.
+  if (
+    ['check_availability', 'book_appointment', 'reschedule_appointment'].includes(name) &&
+    /^\d{4}-\d{2}-\d{2}$/.test(String(requestedDate || '')) &&
+    /^\d{2}:\d{2}$/.test(String(requestedTime || '')) &&
+    !isWithinBusinessHours(clientRecord.intake?.hours, requestedDate, requestedTime, durationMinutes) &&
+    !(name === 'reschedule_appointment' && !isConfirmedFlag(input.confirmed))
+  ) {
+    return {
+      connected: true,
+      free: false,
+      booked: false,
+      outsideHours: true,
+      note: `That's outside the business's hours (${clientRecord.intake?.hours}). Offer a time within those hours instead.`,
     };
   }
 
@@ -1281,6 +1317,15 @@ async function executeBookingTool(name, input, clientRecord, source = 'website c
           note: "No upcoming appointment was found under that phone number. Double-check the number with the customer, or offer to log a fresh job request with log_job_request instead.",
         };
       }
+      if (!isConfirmedFlag(input.confirmed)) {
+        return {
+          connected: true,
+          found: true,
+          rescheduled: false,
+          booking: describeBookingForAi(appt),
+          note: 'Nothing has been changed yet. Read this booking back to the customer (day, date, time and job) and ask if it is the one they want to move. Check the new time with check_availability, then call reschedule_appointment again with confirmed: true.',
+        };
+      }
 
       const result = await googleCalendar.rescheduleAppointment({
         getAccessToken,
@@ -1303,7 +1348,7 @@ async function executeBookingTool(name, input, clientRecord, source = 'website c
 
       const updatedAppt = db.updateAppointment(appt.id, { startAt: result.startRfc, endAt: result.endRfc });
       await notifyBusinessOwnerOfAppointmentChange(clientRecord, updatedAppt, 'rescheduled');
-      return { connected: true, found: true, rescheduled: true };
+      return { connected: true, found: true, rescheduled: true, booking: describeBookingForAi(updatedAppt) };
     }
 
     if (name === 'cancel_appointment') {
@@ -1315,11 +1360,20 @@ async function executeBookingTool(name, input, clientRecord, source = 'website c
           note: "No upcoming appointment was found under that phone number. Double-check the number with the customer.",
         };
       }
+      if (!isConfirmedFlag(input.confirmed)) {
+        return {
+          connected: true,
+          found: true,
+          cancelled: false,
+          booking: describeBookingForAi(appt),
+          note: 'Nothing has been changed yet. Read this booking back to the customer (day, date, time and job) and check it is theirs and that they want to cancel it. Then call cancel_appointment again with confirmed: true.',
+        };
+      }
 
       await googleCalendar.cancelAppointment({ getAccessToken, eventId: appt.calendarEventId });
       const cancelledAppt = db.updateAppointment(appt.id, { status: 'cancelled', cancelledAt: new Date().toISOString(), cancelledBy: 'ai' });
       await notifyBusinessOwnerOfAppointmentChange(clientRecord, cancelledAppt, 'cancelled');
-      return { connected: true, found: true, cancelled: true };
+      return { connected: true, found: true, cancelled: true, booking: describeBookingForAi(cancelledAppt) };
     }
 
     return { error: true, note: 'Unknown tool.' };
@@ -1354,7 +1408,7 @@ const MAX_BOOKING_TOOL_ITERATIONS = 6;
 // function call -- the browser only ever sees the final text, and the
 // stored conversation transcript is unaffected, so nothing else in this app
 // needs to know tools exist.
-async function runWidgetChat({ system, messages, clientRecord }) {
+async function runWidgetChat({ system, messages, clientRecord, chatId = null }) {
   let anthropicMessages = [...messages];
 
   for (let i = 0; i < MAX_BOOKING_TOOL_ITERATIONS; i++) {
@@ -1375,7 +1429,7 @@ async function runWidgetChat({ system, messages, clientRecord }) {
 
     const toolResults = [];
     for (const block of toolUseBlocks) {
-      const output = await executeBookingTool(block.name, block.input || {}, clientRecord);
+      const output = await executeBookingTool(block.name, block.input || {}, clientRecord, 'website chat widget', chatId ? `chat:${chatId}` : null);
       toolResults.push({ type: 'tool_result', tool_use_id: block.id, content: JSON.stringify(output) });
     }
     anthropicMessages.push({ role: 'user', content: toolResults });
@@ -1936,8 +1990,11 @@ const server = http.createServer(async (req, res) => {
         }, WIDGET_CORS_HEADERS);
       }
 
+      // A conversation id from the very first message, so a job logged in
+      // this chat is updated (not duplicated) when the visitor corrects it.
+      const chatId = (typeof conversationId === 'string' && conversationId.trim().slice(0, 100)) || crypto.randomUUID();
       const system = buildWidgetChatSystemPrompt(clientRecord);
-      const result = await runWidgetChat({ system, messages, clientRecord });
+      const result = await runWidgetChat({ system, messages, clientRecord, chatId });
 
       // Counts toward this client's monthly minutes, same as a real phone
       // call's duration does -- skipped in demo mode (no ANTHROPIC_API_KEY
@@ -1952,7 +2009,7 @@ const server = http.createServer(async (req, res) => {
       // for eventually following up with visitors who don't book.
       const fullTranscript = [...messages, { role: 'assistant', content: result.text }];
       const convo = db.appendConversationTurn({
-        conversationId,
+        conversationId: chatId,
         clientId,
         // 'hosted-page' when this came from a client's Dispatch-AI-hosted
         // site (see /site/:slug below) instead of a widget embedded on
