@@ -21,7 +21,7 @@ const { buildScriptSafetyCheckPrompt, parseScriptSafetyCheck } = require('./lib/
 const { sendEmail } = require('./lib/emailClient');
 const { buildFounderSummary } = require('./lib/founderSummary');
 const { buildBookingConfirmationEmail } = require('./lib/bookingEmail');
-const { createCheckoutSession, verifyStripeSignature, createPortalSession, getCheckoutSession, createInvoiceItem, createRefund, cancelSubscriptionImmediately, findInvoicePaymentId } = require('./lib/stripeClient');
+const { createCheckoutSession, verifyStripeSignature, createPortalSession, getCheckoutSession, getCheckoutSessionPriceId, createInvoiceItem, createRefund, cancelSubscriptionImmediately, findInvoicePaymentId } = require('./lib/stripeClient');
 const { subscriptionIdFromInvoice, paymentIdFromInvoice } = require('./lib/stripeInvoice');
 const { createPhoneAgent, updatePhoneAgentTools, retellWebhookToken, importPhoneNumber, PHONE_AGENT_TOOLS_VERSION, getAgentSnapshot, deletePhoneNumber } = require('./lib/retellClient');
 const { provisionPhoneNumber } = require('./lib/phoneProvisioning');
@@ -113,6 +113,68 @@ async function notifyBusinessOwnerOfAppointmentChange(clientRecord, appt, kind) 
   }
 }
 
+// +441315550000 -> "01315550000" (what you dial in a forwarding code).
+function ukNationalDigits(phone) {
+  const digits = String(phone || '').replace(/\D/g, '');
+  if (digits.startsWith('44')) return '0' + digits.slice(2);
+  return digits;
+}
+// +441315550000 -> "0131 555 0000", +442079460000 -> "020 7946 0000",
+// +441632960000 -> "01632 960000", +447700900123 -> "07700 900123".
+function formatUkNational(phone) {
+  const n = ukNationalDigits(phone);
+  if (n.length !== 11) return n || String(phone || '');
+  if (/^02/.test(n)) return `${n.slice(0, 3)} ${n.slice(3, 7)} ${n.slice(7)}`;
+  if (/^01\d1|^011/.test(n) || /^0[389]/.test(n)) return `${n.slice(0, 4)} ${n.slice(4, 7)} ${n.slice(7)}`;
+  return `${n.slice(0, 5)} ${n.slice(5)}`;
+}
+
+// Tells the business owner straight away when the AI takes a new job or
+// books someone in, so nothing sits unseen in the portal. Email to the
+// sign-up address; Solo clients (no calendar, so every job needs a call
+// back) also get a text on their on-call number. Never throws.
+async function notifyBusinessOwnerOfNewWork(clientRecord, { kind, customerName, customerPhone, customerEmail, customerAddress, description, whenLabel, source }) {
+  const companyName = clientRecord?.intake?.companyName || 'your business';
+  const who = customerName || 'A customer';
+  const contactBits = [customerPhone, customerEmail].filter(Boolean).join(' / ');
+  const portalLink = clientRecord.clientPortalToken
+    ? `${PUBLIC_BASE_URL}/client-portal.html?token=${clientRecord.clientPortalToken}`
+    : `${PUBLIC_BASE_URL}/client-login`;
+  const lines = [
+    kind === 'booking' ? `New booking (${source}) for ${whenLabel}.` : `New job taken (${source}).`,
+    `Customer: ${who}${contactBits ? ` (${contactBits})` : ''}`,
+    customerAddress ? `Address: ${customerAddress}` : null,
+    description ? `What they need: ${description}` : null,
+    kind === 'job' && whenLabel ? `When they'd like it: ${whenLabel}` : null,
+  ].filter(Boolean);
+
+  const ownerEmail = clientRecord?.intake?.contactEmail;
+  if (ownerEmail) {
+    try {
+      await sendEmail({
+        to: ownerEmail,
+        subject: kind === 'booking' ? `${companyName}: new booking -- ${who}, ${whenLabel}` : `${companyName}: new job -- ${who}`,
+        text: `${lines.join('\n')}\n\nSee it in your account: ${portalLink}\n\n-- Dispatch AI`,
+        fromName: 'Dispatch AI',
+      });
+    } catch (err) {
+      console.error(`New-work email to the owner failed for client ${clientRecord.id}:`, err.message || err);
+    }
+  }
+
+  if (!planAllows(clientRecord.plan, 'calendarBooking')) {
+    const ownerMobile = toE164Uk(clientRecord.intake?.onCallNumber);
+    const fromNumber = toE164Uk(clientRecord.retellPhoneNumber);
+    if (ownerMobile && fromNumber) {
+      try {
+        await sendSms({ to: ownerMobile, from: fromNumber, text: `Dispatch AI: ${lines.join(' ')}`.slice(0, 600) });
+      } catch (err) {
+        console.error(`New-work text to the owner failed for client ${clientRecord.id}:`, err.message || err);
+      }
+    }
+  }
+}
+
 // Silently keeps an existing client's phone agent up to date with the
 // latest booking tools, with no one having to notice anything changed or
 // click a button again. Call this (fire-and-forget -- never awaited) from
@@ -198,6 +260,51 @@ async function notifyFounder({ companyName, reason }) {
    } catch (err) {
     // Never let a notification failure affect the signup itself.
   }
+}
+
+// A billing heads-up for the founder (plan changes, failed payments). Not
+// urgent-capped like notifyFounderUrgent: each one is a real event about a
+// real customer. Quietly does nothing without FOLLOWUP_REPLY_TO.
+async function sendFounderBillingEmail(subjectTail, text) {
+  const founderEmail = process.env.FOLLOWUP_REPLY_TO;
+  if (!founderEmail) return;
+  try {
+    await sendEmail({ to: founderEmail, subject: `Dispatch AI -- ${subjectTail}`, text, fromName: 'Dispatch AI' });
+  } catch (err) {
+    console.error('Founder billing email failed:', err.message || err);
+  }
+}
+
+// Sent once when a client's checkout completes: a welcome to the client
+// with a one-click link into their account (same kind of link the login
+// page emails, but valid for 7 days), and a "new paying client" note to
+// the founder. Never throws -- the webhook must still answer Stripe.
+async function sendWelcomeEmails(clientRecord) {
+  const companyName = clientRecord.intake?.companyName || 'your business';
+  const planLabel = (PLANS[clientRecord.plan] && PLANS[clientRecord.plan].label) || 'your plan';
+  const ownerEmail = clientRecord.intake?.contactEmail;
+  if (ownerEmail) {
+    try {
+      const loginToken = crypto.randomBytes(24).toString('hex');
+      db.updateClient(clientRecord.id, {
+        clientLoginToken: loginToken,
+        clientLoginTokenExpiresAt: Date.now() + 7 * 24 * 60 * 60 * 1000,
+      });
+      const loginUrl = `${PUBLIC_BASE_URL}/api/client-portal/verify?token=${loginToken}`;
+      await sendEmail({
+        to: ownerEmail,
+        subject: `Welcome to Dispatch AI -- ${companyName}`,
+        text: `Hi,\n\nThanks for subscribing to Dispatch AI (${planLabel}). You're all set.\n\nYour account is where you'll see calls, jobs and bookings, set up your phone number and change your AI's script:\n${loginUrl}\n\nThat link works once and lasts 7 days. After that, log in any time at ${PUBLIC_BASE_URL}/client-login with this email address.\n\nAny questions, just reply to this email.\n\n-- Dispatch AI`,
+        fromName: 'Dispatch AI',
+      });
+    } catch (err) {
+      console.error(`Welcome email failed for client ${clientRecord.id}:`, err.message || err);
+    }
+  }
+  await sendFounderBillingEmail(
+    `new paying client: ${companyName}`,
+    `${companyName} just completed checkout.\n\nPlan: ${planLabel}\nEmail: ${ownerEmail || '(none on file)'}\n\nDashboard: ${FOUNDER_DASHBOARD_URL}`
+  );
 }
 
 // Sends the founder an urgent heads-up for problems that are NOT about a
@@ -441,10 +548,12 @@ async function advanceNumberSetup(clientRecord) {
     const ownerEmail = clientRecord.intake?.contactEmail;
     if (ownerEmail) {
       try {
+        // UK phones expect the national form (0131...) in a forwarding code.
+        const nationalDigits = ukNationalDigits(liveNumber);
         await sendEmail({
           to: ownerEmail,
           subject: 'Your Dispatch AI phone number is live',
-          text: `Good news -- your business details have been approved and your AI receptionist's phone number is live:\n\n${liveNumber}\n\nTo start taking real calls, forward your usual business number to it. On the phone your customers call now, dial **21*${liveNumber}# and press call. Full steps are on your account page.\n\nGive it a test call from another phone to hear your AI answer.`,
+          text: `Good news -- your business details have been approved and your AI receptionist's phone number is live:\n\n${formatUkNational(liveNumber)}\n\nTo start taking real calls, forward your usual business number to it. On the phone your customers call now, dial **21*${nationalDigits}# and press call. Full steps are on your account page.\n\nGive it a test call from another phone to hear your AI answer.`,
           fromName: 'Dispatch AI',
         });
       } catch (err) {
@@ -705,7 +814,7 @@ async function draftDueOutreach(clientRecord, pastCustomers) {
 // Multi-Location, since that tier is custom-quoted rather than self-serve
 // checkout and so never actually gets `client.plan` set to anything here.
 const CHAT_MINUTES_PER_MESSAGE = 2;
-const { PLANS, normalizePlan, priceIdFor, planAllows, PLAN_MINUTES, PLAN_OVERAGE_RATE_GBP } = require('./lib/plans');
+const { PLANS, normalizePlan, priceIdFor, planForPriceId, planAllows, PLAN_MINUTES, PLAN_OVERAGE_RATE_GBP } = require('./lib/plans');
 // Free-trial length offered on a client's first-ever checkout (see
 // FREE_TRIAL_DAYS usage below) -- matches what OnCrew, Rosie, and Ringly
 // all lead with. Only applied when a client has never had a paid
@@ -1109,6 +1218,19 @@ async function executeBookingTool(name, input, clientRecord, source = 'website c
         jobDescription: input.jobDescription,
         preferredTime: input.preferredTime,
       });
+      // Only for a brand-new job -- a correction later in the same call
+      // updates the job above without emailing the owner again. In the
+      // background so the caller isn't kept waiting.
+      notifyBusinessOwnerOfNewWork(clientRecord, {
+        kind: 'job',
+        customerName: input.customerName,
+        customerPhone: input.customerPhone,
+        customerEmail: input.customerEmail,
+        customerAddress: input.customerAddress,
+        description: input.jobDescription,
+        whenLabel: input.preferredTime,
+        source,
+      }).catch(() => {});
     } catch (err) {
       console.error(`Failed to save job request for client ${clientRecord.id}:`, err.message || err);
     }    pushJobToServiceM8IfConnected(clientRecord, {
@@ -1147,6 +1269,17 @@ async function executeBookingTool(name, input, clientRecord, source = 'website c
   }).format(new Date());
   const requestedDate = input.newDate || input.date;
   const requestedTime = input.newStartTime || input.startTime;
+  if (
+    ['check_availability', 'book_appointment', 'reschedule_appointment'].includes(name) &&
+    (!googleCalendar.isValidDate(requestedDate) || !googleCalendar.isValidTime(requestedTime))
+  ) {
+    return {
+      connected: true,
+      free: false,
+      booked: false,
+      note: `Use the date as YYYY-MM-DD and the time as HH:MM in 24-hour time (for example 2026-12-08 and 14:00). Right now it is ${nowText}. Work the date out again and try once more.`,
+    };
+  }
   if (
     ['check_availability', 'book_appointment', 'reschedule_appointment'].includes(name) &&
     /^\d{4}-\d{2}-\d{2}$/.test(String(requestedDate || '')) &&
@@ -1197,6 +1330,9 @@ async function executeBookingTool(name, input, clientRecord, source = 'website c
         location: input.customerAddress || '',
       });
 
+      if (result.past) {
+        return { connected: true, booked: false, note: `That time has already passed. Right now it is ${nowText}. Ask the customer for a time in the future.` };
+      }
       if (result.conflict) {
         return {
           connected: true,
@@ -1225,6 +1361,16 @@ async function executeBookingTool(name, input, clientRecord, source = 'website c
         calendarEventId: result.eventId,
         source,
       });
+      notifyBusinessOwnerOfNewWork(clientRecord, {
+        kind: 'booking',
+        customerName: input.customerName,
+        customerPhone: input.customerPhone,
+        customerEmail: input.customerEmail,
+        customerAddress: input.customerAddress,
+        description: input.issueDescription,
+        whenLabel: formatApptForHuman(result.startRfc, timeZone),
+        source,
+      }).catch(() => {});
 
       // Best-effort confirmation to the CUSTOMER with their own manage link
       // (view/cancel/reschedule without calling back) -- never blocks or
@@ -1291,6 +1437,9 @@ async function executeBookingTool(name, input, clientRecord, source = 'website c
         timeZone,
       });
 
+      if (result.past) {
+        return { connected: true, found: true, rescheduled: false, note: `That time has already passed. Right now it is ${nowText}. Ask the customer for a time in the future.` };
+      }
       if (result.conflict) {
         return {
           connected: true,
@@ -1332,11 +1481,13 @@ async function executeBookingTool(name, input, clientRecord, source = 'website c
     }
     // Covers an expired/revoked refresh token, a Google outage, or anything
     // else going wrong -- fails safe back to "collect details manually"
-    // rather than ever breaking the chat or claiming a false booking. Also
-    // flags the client's card in the dashboard so the founder notices a
-    // reconnect is needed, rather than this failing silently forever.
+    // rather than ever breaking the chat or claiming a false booking. Only
+    // a real auth failure (401 / invalid_grant) flags the client's card as
+    // needing a reconnect -- an outage or a bad request doesn't.
     console.error(`Google Calendar tool "${name}" failed for client ${clientRecord.id}:`, err);
-    db.updateClient(clientRecord.id, { googleCalendarNeedsReconnect: true });
+    if (err && err.isAuthError) {
+      db.updateClient(clientRecord.id, { googleCalendarNeedsReconnect: true });
+    }
     return {
       connected: true,
       error: true,
@@ -1458,7 +1609,7 @@ const CLIENT_LOGIN_TOKEN_TTL_MS = 15 * 60 * 1000;
 // booking) as the embeddable widget.js clients paste into their own sites --
 // the only difference is where the chat lives, tagged with
 // source:'hosted-page' so it's distinguishable in their conversation list.
-function renderHostedSitePage(clientRecord, source = 'hosted-page') {
+function renderHostedSitePage(clientRecord, source = 'hosted-page', helpKey = null) {
   const intake = clientRecord.intake || {};
   const companyName = escapeHtml(intake.companyName || 'Our business');
   const tagline = [intake.trades, intake.serviceArea].filter(Boolean).map(escapeHtml).join(' · ');
@@ -1514,6 +1665,7 @@ function renderHostedSitePage(clientRecord, source = 'hosted-page') {
 
 <script>
 const clientId = ${clientIdJson};
+const helpKey = ${JSON.stringify(helpKey).replace(/</g, '\\u003c')};
 const chatLog = document.getElementById('chatLog');
 const chatInput = document.getElementById('chatInput');
 const sendBtn = document.getElementById('sendBtn');
@@ -1545,7 +1697,7 @@ async function sendMessage() {
     const res = await fetch('/api/widget-chat', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ clientId: clientId, messages: history, conversationId: conversationId, source: ${JSON.stringify(source)} })
+      body: JSON.stringify({ clientId: clientId, messages: history, conversationId: conversationId, source: ${JSON.stringify(source)}, helpKey: helpKey })
     });
     const data = await res.json();
     placeholder.remove();
@@ -1584,23 +1736,55 @@ function sendJson(res, statusCode, data, extraHeaders = {}) {
 // needs to explicitly allow cross-origin requests.
 const WIDGET_CORS_HEADERS = { 'access-control-allow-origin': '*' };
 
+// --- Abuse protection for the public chat endpoints -----------------------
+// Every reply costs an AI call, and widget chats use up the client's
+// minutes, so both are rate-limited per visitor IP and (for the widget) per
+// conversation. A rate-limited message gets a polite reply with no AI call
+// and no minutes used. Messages are also cleaned and capped (count and
+// length) with the same cleanMessages the support chat uses.
+// One-at-a-time guard for slow, costly set-up steps (creating a phone
+// agent, sending ID to Telnyx): a double-click or two open tabs must not
+// create two agents or buy two numbers. Released when the response is sent
+// (or the connection drops), and after 3 minutes whatever happens.
+const busyClientSteps = new Map();
+function claimClientStep(res, key) {
+  const heldAt = busyClientSteps.get(key);
+  if (heldAt && Date.now() - heldAt < 3 * 60 * 1000) return false;
+  busyClientSteps.set(key, Date.now());
+  res.once('close', () => busyClientSteps.delete(key));
+  return true;
+}
+const STEP_BUSY_MESSAGE = "That's already in progress -- give it a minute, then refresh the page.";
+
+const { createLimiter, clientIp } = require('./lib/rateLimit');
+const { cleanMessages } = require('./lib/supportChat');
+const widgetChatIpLimit = createLimiter({ windowMs: 10 * 60 * 1000, max: 40 });
+const widgetChatConversationLimit = createLimiter({ windowMs: 60 * 60 * 1000, max: 60 });
+const demoChatIpLimit = createLimiter({ windowMs: 10 * 60 * 1000, max: 30 });
+
 function readBody(req) {
   return new Promise((resolve, reject) => {
     let chunks = '';
     req.on('data', (chunk) => {
       chunks += chunk;
       if (chunks.length > 2_000_000) {
-        reject(new Error('Request body too large'));
+        reject(Object.assign(new Error('That request was too large.'), { statusCode: 413, expose: true }));
         req.destroy();
       }
     });
     req.on('end', () => {
       if (!chunks) return resolve({});
+      let parsed;
       try {
-        resolve(JSON.parse(chunks));
+        parsed = JSON.parse(chunks);
       } catch (err) {
-        reject(new Error('Invalid JSON body'));
+        return reject(Object.assign(new Error("That request couldn't be read. Please try again."), { statusCode: 400, expose: true }));
       }
+      // Every route expects a JSON object; anything else is a bad request.
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+        return reject(Object.assign(new Error("That request couldn't be read. Please try again."), { statusCode: 400, expose: true }));
+      }
+      resolve(parsed);
     });
     req.on('error', reject);
   });
@@ -1795,14 +1979,32 @@ const server = http.createServer(async (req, res) => {
         const clientId = session.client_reference_id;
         if (clientId && db.getClient(clientId)) {
           const clientRecord = db.getClient(clientId);
-          db.updateClient(clientId, {
+          // The plan they actually paid for: the checkout's own metadata,
+          // then the price on the checkout, and only then the plan last
+          // clicked (pendingPlan) -- which can be wrong if two payment
+          // links were opened and the older one was paid.
+          let paidPlan = PLANS[session.metadata?.plan] ? session.metadata.plan : null;
+          if (!paidPlan) {
+            try {
+              paidPlan = planForPriceId(await getCheckoutSessionPriceId(session.id));
+            } catch (err) {
+              console.error(`Couldn't read the price for checkout ${session.id}:`, err.message || err);
+            }
+          }
+          const plan = paidPlan || clientRecord.pendingPlan || null;
+          if (!paidPlan) console.warn(`Checkout ${session.id}: plan not found on the session, using pendingPlan (${plan}).`);
+          // Stripe can send the same event more than once: only the first
+          // one sends the welcome emails.
+          const firstTime = !(clientRecord.status === 'paid' && clientRecord.stripeSubscriptionId && clientRecord.stripeSubscriptionId === session.subscription);
+          const updated = db.updateClient(clientId, {
             status: 'paid',
-            plan: clientRecord.pendingPlan || null,
+            plan,
             paidAt: new Date().toISOString(),
             stripeSubscriptionId: session.subscription || null,
             stripeCustomerId: session.customer || null,
           });
-                    console.log(`Client ${clientId} marked as paid via Stripe webhook.`);
+          console.log(`Client ${clientId} marked as paid via Stripe webhook (plan: ${plan}).`);
+          if (firstTime) await sendWelcomeEmails(updated);
         } else {
           console.warn('Stripe webhook: checkout.session.completed with unknown client_reference_id', clientId);
           await notifyFounderUrgent({
@@ -1810,6 +2012,38 @@ const server = http.createServer(async (req, res) => {
             details: `Stripe confirmed a checkout (client_reference_id: ${clientId || '(none)'}), but no matching client record was found, so their account was never marked as paid. Check this customer manually -- they have likely paid and are stuck seeing a "need to be on a paid plan" message.`,
           });
         }
+      }
+
+      // A plan change, a trial ending, a card problem putting the
+      // subscription past due, or a cancellation being scheduled. Nothing
+      // is changed automatically yet -- logged and emailed to the founder.
+      if (event.type === 'customer.subscription.updated') {
+        const subscription = event.data.object;
+        const clientRecord = db.getClientBySubscriptionId(subscription.id);
+        const item = subscription.items?.data?.[0];
+        const priceId = item?.price?.id || null;
+        const planNow = planForPriceId(priceId);
+        const summary = [
+          `Status: ${subscription.status}`,
+          `Plan on Stripe: ${planNow || priceId || 'unknown'}${clientRecord ? ` (on record here: ${clientRecord.plan || 'none'})` : ''}`,
+          subscription.cancel_at_period_end ? 'Set to cancel at the end of the period.' : null,
+        ].filter(Boolean).join('\n');
+        console.log(`Stripe webhook: subscription ${subscription.id} updated for client ${clientRecord ? clientRecord.id : '(unknown)'} -- ${summary.replace(/\n/g, '; ')}`);
+        await sendFounderBillingEmail(
+          `subscription updated -- ${clientRecord?.intake?.companyName || subscription.id}`,
+          `Stripe says a subscription changed.\n\nBusiness: ${clientRecord?.intake?.companyName || '(no matching client)'}\n${summary}\n\nNothing has been changed here automatically -- check the client in your dashboard if the plan or status needs updating: ${FOUNDER_DASHBOARD_URL}`
+        );
+      }
+
+      if (event.type === 'invoice.payment_failed') {
+        const invoice = event.data.object;
+        const subscriptionId = subscriptionIdFromInvoice(invoice);
+        const clientRecord = subscriptionId ? db.getClientBySubscriptionId(subscriptionId) : null;
+        console.warn(`Stripe webhook: payment failed for invoice ${invoice.id} (client ${clientRecord ? clientRecord.id : 'unknown'}, attempt ${invoice.attempt_count || '?'}).`);
+        await sendFounderBillingEmail(
+          `a payment failed -- ${clientRecord?.intake?.companyName || invoice.id}`,
+          `A card payment failed.\n\nBusiness: ${clientRecord?.intake?.companyName || '(no matching client)'}\nAmount: £${((Number(invoice.amount_due) || 0) / 100).toFixed(2)}\nAttempt: ${invoice.attempt_count || '?'}\n\nStripe retries automatically and emails the customer if that's turned on in Stripe. Their service here hasn't been changed. Dashboard: ${FOUNDER_DASHBOARD_URL}`
+        );
       }
 
       // Fires the moment Stripe actually ends a subscription -- whether
@@ -1913,9 +2147,24 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (pathname === '/api/widget-chat' && req.method === 'POST') {
-      const { clientId, messages, conversationId, source } = await readBody(req);
-      if (!clientId || !Array.isArray(messages) || messages.length === 0) {
-        return sendJson(res, 400, { error: 'clientId and messages are required' }, WIDGET_CORS_HEADERS);
+      const body = await readBody(req);
+      const { clientId, conversationId, source } = body || {};
+      const messages = cleanMessages(body && body.messages);
+      if (typeof clientId !== 'string' || !clientId || messages.length === 0) {
+        return sendJson(res, 400, { error: 'clientId and at least one message are required' }, WIDGET_CORS_HEADERS);
+      }
+      if (conversationId != null && typeof conversationId !== 'string') {
+        return sendJson(res, 400, { error: 'conversationId must be a string' }, WIDGET_CORS_HEADERS);
+      }
+      // Checked before anything else, so a rate-limited message never
+      // reaches the AI and never counts against the client's minutes.
+      const ipAllowed = widgetChatIpLimit(`${clientIp(req)}|${clientId}`);
+      const conversationAllowed = !conversationId || widgetChatConversationLimit(`${clientId}|${conversationId}`);
+      if (!ipAllowed || !conversationAllowed) {
+        return sendJson(res, 429, {
+          text: "Sorry, that's a lot of messages in a short time. Please give it a few minutes, or give us a call instead.",
+          rateLimited: true,
+        }, WIDGET_CORS_HEADERS);
       }
 
       const clientRecord = db.getClient(clientId);
@@ -1929,7 +2178,11 @@ const server = http.createServer(async (req, res) => {
         }, WIDGET_CORS_HEADERS);
       }
 
-      if (source !== 'text-link' && !planAllows(clientRecord.plan, 'websiteChat')) {
+      // A Solo client's only chat is the link the phone AI texts a caller,
+      // and only with that link's own key -- just saying source:'text-link'
+      // isn't enough.
+      const realHelpLink = source === 'text-link' && db.isValidHelpLinkToken(clientRecord.id, body && body.helpKey);
+      if (!realHelpLink && !planAllows(clientRecord.plan, 'websiteChat')) {
         return sendJson(res, 200, {
           text: "Sorry, chat isn't available here -- please give us a call instead.",
           unavailable: true,
@@ -1958,7 +2211,7 @@ const server = http.createServer(async (req, res) => {
         // site (see /site/:slug below) instead of a widget embedded on
         // their own site, so it's distinguishable in their conversation
         // list even though both paths otherwise behave identically.
-        source: source === 'hosted-page' || source === 'text-link' ? source : 'website-widget',
+        source: source === 'hosted-page' ? source : realHelpLink ? 'text-link' : 'website-widget',
         messages: fullTranscript,
       });
 
@@ -1972,13 +2225,22 @@ const server = http.createServer(async (req, res) => {
     // page -- see buildPersonalizedDemoPrompt for how that stays honest
     // about not knowing this business's real details yet.
     if (pathname === '/api/chat' && req.method === 'POST') {
-      const { messages, companyName, trade } = await readBody(req);
-      if (!Array.isArray(messages) || messages.length === 0) {
-        return sendJson(res, 400, { error: 'messages array is required' });
+      const body = await readBody(req);
+      const messages = cleanMessages(body && body.messages);
+      if (messages.length === 0) {
+        return sendJson(res, 400, { error: 'Please type a message first.' });
       }
+      if (!demoChatIpLimit(clientIp(req))) {
+        return sendJson(res, 429, {
+          text: "You've sent a lot of messages to the demo in a short time. Please try again in a few minutes.",
+          rateLimited: true,
+        });
+      }
+      const companyName = typeof body.companyName === 'string' ? body.companyName.slice(0, 80) : '';
+      const trade = typeof body.trade === 'string' ? body.trade.slice(0, 60) : '';
       const system =
-        companyName && companyName.trim()
-          ? buildPersonalizedDemoPrompt(companyName.trim(), trade ? trade.trim() : '')
+        companyName.trim()
+          ? buildPersonalizedDemoPrompt(companyName.trim(), trade.trim())
                     : demoPromptFor(req.headers.referer);
       const result = await callClaude({ system, messages });
       return sendJson(res, 200, result);
@@ -2035,19 +2297,28 @@ const server = http.createServer(async (req, res) => {
     if (pathname === '/api/help-chat' && req.method === 'POST') {
        const { handleSupportChat } = require('./lib/supportChat');
       const body = await readBody(req);
-      const ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
+      const ip = clientIp(req);
       const out = await handleSupportChat({ body, ip, db });
       return sendJson(res, out.status, out.body);
     }
 
     // --- Client onboarding / intake form -----------------------------------
     if (pathname === '/api/onboard' && req.method === 'POST') {
-      const intake = await readBody(req);
-      if (!intake.companyName) {
-        return sendJson(res, 400, { error: 'companyName is required' });
+      const rawIntake = await readBody(req);
+      // Only plain text/number/yes-no answers are kept, each capped, so a
+      // bad or oversized body gets a clear 400 instead of breaking later.
+      const intake = {};
+      for (const [key, value] of Object.entries(rawIntake)) {
+        if (value == null) continue;
+        if (typeof value === 'string') intake[key] = value.trim().slice(0, 5000);
+        else if (typeof value === 'number' || typeof value === 'boolean') intake[key] = value;
+        else return sendJson(res, 400, { error: `Please check the "${key}" answer and try again.` });
       }
-      if (!intake.contactEmail) {
-        return sendJson(res, 400, { error: 'contactEmail is required' });
+      if (!intake.companyName) {
+        return sendJson(res, 400, { error: 'Please enter your company name.' });
+      }
+      if (typeof intake.contactEmail !== 'string' || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(intake.contactEmail)) {
+        return sendJson(res, 400, { error: 'Please enter a valid email address.' });
       }
 
       const id = crypto.randomUUID();
@@ -2261,7 +2532,10 @@ const server = http.createServer(async (req, res) => {
 
     if (pathname === '/api/client-portal/request-login' && req.method === 'POST') {
       const { email } = await readBody(req);
-      const clientRecord = email ? db.getClientByContactEmail(email) : null;
+      if (typeof email !== 'string' || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+        return sendJson(res, 400, { error: 'Please enter the email address you signed up with.' });
+      }
+      const clientRecord = db.getClientByContactEmail(email.trim());
 
       // Deliberately the same response whether or not the email matches a
       // real client, so this can't be used to check which businesses are
@@ -2295,14 +2569,19 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 200, { sent: true });
     }
 
-    // The link a client actually clicks from their email -- a real page
-    // navigation, not a fetch, so on success it redirects straight into
-    // their portal rather than returning JSON. Single-use and short-lived:
-    // once verified, the login token is cleared and replaced by the
-    // longer-lived clientPortalToken, which is what every other route below
-    // actually runs on.
-    if (pathname === '/api/client-portal/verify' && req.method === 'GET') {
-      const token = url.searchParams.get('token');
+    // The link a client actually clicks from their email. Opening it (GET)
+    // only shows a page with a "Log in" button; the button POSTs the token
+    // back, and only that signs them in and uses the link up. Email
+    // security scanners open links (GET) but don't press buttons, so they
+    // can no longer burn a client's one-time link before the client sees it.
+    // Once verified, the login token is cleared and replaced by the
+    // longer-lived clientPortalToken, which every other route runs on.
+    if (pathname === '/api/client-portal/verify' && (req.method === 'GET' || req.method === 'POST')) {
+      let token = url.searchParams.get('token');
+      if (req.method === 'POST') {
+        const raw = (await readRawBody(req)).toString('utf8');
+        token = new URLSearchParams(raw).get('token');
+      }
       const clientRecord = token ? db.getClientByLoginToken(token) : null;
       const expired =
         !clientRecord || !clientRecord.clientLoginTokenExpiresAt || Date.now() > clientRecord.clientLoginTokenExpiresAt;
@@ -2319,13 +2598,32 @@ const server = http.createServer(async (req, res) => {
         );
       }
 
+      if (req.method === 'GET') {
+        res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'referrer-policy': 'no-referrer' });
+        return res.end(`<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex">
+<title>Log in — Dispatch AI</title>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="stylesheet" href="/styles.css"></head>
+<body><div class="wrap"><section style="padding:60px 0; max-width:520px; margin:0 auto; text-align:center;">
+<h1 style="font-size:24px;">Log in to your account</h1>
+<p style="color:#4b5563; font-size:15px;">Press the button to open your Dispatch AI account${clientRecord.intake?.companyName ? ' for ' + escapeHtml(clientRecord.intake.companyName) : ''}.</p>
+<form method="POST" action="/api/client-portal/verify">
+<input type="hidden" name="token" value="${escapeHtml(token)}">
+<button class="btn btn-primary" type="submit" style="margin-top:16px;">Log in</button>
+</form>
+</section></div></body></html>`);
+      }
+
       let updated = clientRecord;
       if (!updated.clientPortalToken) {
         updated = db.updateClient(clientRecord.id, { clientPortalToken: crypto.randomBytes(24).toString('hex') });
       }
       db.updateClient(clientRecord.id, { clientLoginToken: null, clientLoginTokenExpiresAt: null });
 
-      res.writeHead(302, { location: `/client-portal.html?token=${updated.clientPortalToken}` });
+      res.writeHead(303, { location: `/client-portal.html?token=${updated.clientPortalToken}` });
       return res.end();
     }
 
@@ -2510,8 +2808,8 @@ const server = http.createServer(async (req, res) => {
         return sendJson(res, 400, { error: 'Google Calendar is not connected for this account.' });
       }
       const { date, startTime, durationMinutes } = await readBody(req);
-      if (!date || !startTime) {
-        return sendJson(res, 400, { error: 'A new date and time are both required.' });
+      if (!googleCalendar.isValidDate(date) || !googleCalendar.isValidTime(startTime)) {
+        return sendJson(res, 400, { error: 'Please pick a real date and time.' });
       }
       try {
         const result = await googleCalendar.rescheduleAppointment({
@@ -2522,6 +2820,9 @@ const server = http.createServer(async (req, res) => {
           durationMinutes: Number(durationMinutes) || Math.round((new Date(appt.endAt) - new Date(appt.startAt)) / 60000) || 60,
           timeZone: appt.timeZone,
         });
+        if (result.past) {
+          return sendJson(res, 400, { error: 'That time has already passed. Please pick a time in the future.' });
+        }
         if (result.conflict) {
           return sendJson(res, 200, { conflict: true });
         }
@@ -2575,6 +2876,11 @@ const server = http.createServer(async (req, res) => {
     if (clientPortalCheckoutMatch && req.method === 'POST') {
       const clientRecord = db.getClientByPortalToken(clientPortalCheckoutMatch[1]);
       if (!clientRecord) return sendJson(res, 404, { error: 'not found' });
+      // Already paying: a second checkout would start a second subscription.
+      // Plan changes go through "Manage my subscription" instead.
+      if (clientRecord.status === 'paid') {
+        return sendJson(res, 400, { error: "You're already subscribed. To change plan, use Manage my subscription." });
+      }
 
             const { plan } = await readBody(req);
       const priceId = priceIdFor(plan);
@@ -2582,6 +2888,7 @@ const server = http.createServer(async (req, res) => {
       const result = await createCheckoutSession({
         clientId: clientRecord.id,
         priceId,
+        plan: normalizePlan(plan),
         companyName: clientRecord.intake?.companyName,
         // No trial here -- this route is a cancelled client resubscribing
         // themselves, and clientRecord.paidAt is already set from their
@@ -2703,6 +3010,9 @@ const server = http.createServer(async (req, res) => {
       if (!numberVerification.isConfigured()) {
         return sendJson(res, 400, { error: "Phone numbers aren't switched on yet. Please get in touch and we'll set yours up." });
       }
+      if (!claimClientStep(res, `verify:${clientRecord.id}`)) {
+        return sendJson(res, 409, { error: STEP_BUSY_MESSAGE });
+      }
       let details;
       try {
         details = await readLargeJsonBody(req);
@@ -2763,6 +3073,9 @@ const server = http.createServer(async (req, res) => {
       if (!clientRecord) return sendJson(res, 404, { error: 'not found' });
       if (clientRecord.status !== 'paid') {
         return sendJson(res, 400, { error: 'You need to be on a paid plan before creating a live phone agent.' });
+      }
+      if (!claimClientStep(res, `agent:${clientRecord.id}`)) {
+        return sendJson(res, 409, { error: STEP_BUSY_MESSAGE });
       }
                         if (clientRecord.retellAgentId) {
         // Also keep this agent's "brain" in sync with the client's current
@@ -2871,18 +3184,12 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 200, result);
     }
 
-    const clientPortalPhoneNumberMatch = pathname.match(/^\/api\/client-portal\/([^/]+)\/phone-number$/);
+    // (The client-portal "save my phone number" route was removed: nothing
+    // in the portal used it, and it let a client point their account at
+    // any number. Numbers are set by the automatic Telnyx order, or by the
+    // founder from the dashboard.)
 
-    if (clientPortalPhoneNumberMatch && req.method === 'POST') {
-      const clientRecord = db.getClientByPortalToken(clientPortalPhoneNumberMatch[1]);
-      if (!clientRecord) return sendJson(res, 404, { error: 'not found' });
-      const { phoneNumber } = await readBody(req);
-      const updated = db.updateClient(clientRecord.id, {
-        retellPhoneNumber: phoneNumber || null,
-        retellPhoneNumberSavedAt: new Date().toISOString(),
-      });
-      return sendJson(res, 200, clientPortalView(updated));
-    }    // Owner's mobile for transfers ("I'd like to speak to a person") and
+    // Owner's mobile for transfers ("I'd like to speak to a person") and
     // urgent alerts. Saving it re-syncs their phone agent straight away.
     const clientPortalOnCallMatch = pathname.match(/^\/api\/client-portal\/([^/]+)\/on-call-number$/);
     if (clientPortalOnCallMatch && req.method === 'POST') {
@@ -2991,6 +3298,9 @@ const server = http.createServer(async (req, res) => {
     if (clientPortalHostedPageEnableMatch && req.method === 'POST') {
       const clientRecord = db.getClientByPortalToken(clientPortalHostedPageEnableMatch[1]);
       if (!clientRecord) return sendJson(res, 404, { error: 'not found' });
+      if (!planAllows(clientRecord.plan, 'websiteChat')) {
+        return sendJson(res, 400, { error: 'The hosted page comes with the Starter and Growth plans. Solo is phone answering only.' });
+      }
       db.assignHostedPageSlug(clientRecord.id, clientRecord.intake?.companyName);
       const updated = db.updateClient(clientRecord.id, { hostedPageEnabled: true });
       const baseUrl = publicBaseUrl(url);
@@ -3085,6 +3395,11 @@ const server = http.createServer(async (req, res) => {
     if (clientApproveMatch && req.method === 'POST') {
       const clientRecord = db.getClient(clientApproveMatch[1]);
       if (!clientRecord) return sendJson(res, 404, { error: 'not found' });
+      // Approving is for new sign-ups. A paying client is past that stage,
+      // and setting them back to 'approved' would switch their service off.
+      if (clientRecord.status === 'paid') {
+        return sendJson(res, 400, { error: 'This client is already paying -- approving again would turn their service off.' });
+      }
 
       // Already approved and the payment link already emailed (e.g. Approve
       // tapped twice): don't email the customer again. Use the dashboard's
@@ -3106,7 +3421,8 @@ const server = http.createServer(async (req, res) => {
         const baseUrl = publicBaseUrl(url);
         const checkout = await createCheckoutSession({
           clientId: clientRecord.id,
-         priceId: priceIdFor(clientRecord.intake?.plan),
+          priceId: priceIdFor(clientRecord.intake?.plan),
+          plan: normalizePlan(clientRecord.intake?.plan),
           companyName: clientRecord.intake?.companyName,
           trialDays: clientRecord.paidAt ? 0 : FREE_TRIAL_DAYS,
           successUrl: `${baseUrl}/success?session_id={CHECKOUT_SESSION_ID}`,
@@ -3151,6 +3467,7 @@ const server = http.createServer(async (req, res) => {
             const result = await createCheckoutSession({
         clientId: clientRecord.id,
         priceId,
+        plan: normalizePlan(plan),
         companyName: clientRecord.intake?.companyName,
         // Same first-time-only trial rule as the auto-approval flow above.
         trialDays: clientRecord.paidAt ? 0 : FREE_TRIAL_DAYS,
@@ -3201,6 +3518,9 @@ const server = http.createServer(async (req, res) => {
       if (!clientRecord) return sendJson(res, 404, { error: 'not found' });
       if (clientRecord.status !== 'paid') {
         return sendJson(res, 400, { error: 'This client needs to be on a paid plan before creating a live phone agent.' });
+      }
+      if (!claimClientStep(res, `agent:${clientRecord.id}`)) {
+        return sendJson(res, 409, { error: STEP_BUSY_MESSAGE });
       }
       if (clientRecord.retellAgentId) {
         // Also keep this agent's "brain" in sync with the client's current
@@ -3396,6 +3716,9 @@ const server = http.createServer(async (req, res) => {
     if (clientHostedPageEnableMatch && req.method === 'POST') {
       const clientRecord = db.getClient(clientHostedPageEnableMatch[1]);
       if (!clientRecord) return sendJson(res, 404, { error: 'not found' });
+      if (!planAllows(clientRecord.plan, 'websiteChat')) {
+        return sendJson(res, 400, { error: 'The hosted page comes with the Starter and Growth plans. Solo is phone answering only.' });
+      }
       db.assignHostedPageSlug(clientRecord.id, clientRecord.intake?.companyName);
       const updated = db.updateClient(clientRecord.id, { hostedPageEnabled: true });
       const baseUrl = publicBaseUrl(url);
@@ -3553,7 +3876,7 @@ const server = http.createServer(async (req, res) => {
       if (!clientRecord) return sendJson(res, 404, { error: 'client not found' });
 
       const result = await sendMarketingEmail(clientRecord, record);
-      const updated = db.updateMarketingEmail(record.id, result.sent
+      const updated = db.updateMarketingEmail(record.id, result.success
         ? { status: 'sent', approvedAt: new Date().toISOString(), sentAt: new Date().toISOString() }
         : { status: 'send_failed', approvedAt: new Date().toISOString(), error: result.error || null });
       return sendJson(res, 200, updated);
@@ -3955,6 +4278,12 @@ try{var r=await fetch('/api/clients/'+id+'/replace-number',{method:'POST',header
       // their current docs if minute counts ever look off.
       if (payload.event === 'call_ended' && payload.call) {
         const call = payload.call;
+        // Retell retries webhooks, so the same call_ended can arrive more
+        // than once. Each call is only processed once (minutes, missed-call
+        // text, job), tracked by call_id.
+        if (call.call_id && db.markRetellCallProcessed(call.call_id) === false) {
+          return sendJson(res, 200, { received: true, duplicate: true });
+        }
         const durationMs =
           call.duration_ms ||
           (call.end_timestamp && call.start_timestamp ? call.end_timestamp - call.start_timestamp : 0);
@@ -3979,17 +4308,15 @@ try{var r=await fetch('/api/clients/'+id+'/replace-number',{method:'POST',header
           // Guarantees every real phone call shows up in the "Customer
           // jobs" table, even if the AI never called log_job_request
           // mid-call (a quick question, a wrong number, a missed call).
-          // Skipped if a job was already logged DURING this exact call --
-          // detected by checking for one created since this call started,
-          // which holds for the realistic case of one active call at a
-          // time per client's number.
-          const callStartIso = call.start_timestamp ? new Date(call.start_timestamp).toISOString() : null;
+          // Skipped if a job was already logged for this exact call (jobs
+          // carry the Retell call_id).
           const alreadyLoggedThisCall =
-            callStartIso && db.listJobsForClient(clientRecord.id).some((j) => j.createdAt >= callStartIso);
+            !!call.call_id && db.listJobsForClient(clientRecord.id).some((j) => j.callId === call.call_id);
           if (!alreadyLoggedThisCall) {
             db.addJob({
               clientId: clientRecord.id,
               source: 'phone call',
+              callId: call.call_id || null,
               customerPhone: call.from_number || '',
               jobDescription: MISSED_CALL_DISCONNECT_REASONS.has(call.disconnection_reason)
                 ? '(Missed call -- no job captured)'
@@ -4032,16 +4359,14 @@ try{var r=await fetch('/api/clients/'+id+'/replace-number',{method:'POST',header
           // ALL calls, not just missed ones, which is the whole point.
           // Skipped if a job was already logged for this call -- either by
           // log_job_request mid-call, or by the missed-call block above --
-          // detected by checking for one created since this call started,
-          // which holds for the realistic case of one active call at a time
-          // per client's number.
-          const jobCallStartIso = call.start_timestamp ? new Date(call.start_timestamp).toISOString() : null;
+          // matched by the Retell call_id the job was saved with.
           const jobAlreadyLoggedThisCall =
-            jobCallStartIso && db.listJobsForClient(clientRecord.id).some((j) => j.createdAt >= jobCallStartIso);
+            !!call.call_id && db.listJobsForClient(clientRecord.id).some((j) => j.callId === call.call_id);
           if (!jobAlreadyLoggedThisCall) {
             const placeholderJob = db.addJob({
               clientId: clientRecord.id,
               source: 'phone call',
+              callId: call.call_id || null,
               customerPhone: call.from_number || '',
               jobDescription: MISSED_CALL_DISCONNECT_REASONS.has(call.disconnection_reason)
                 ? '(Missed call -- no job captured)'
@@ -4223,8 +4548,8 @@ try{var r=await fetch('/api/clients/'+id+'/replace-number',{method:'POST',header
         return sendJson(res, 400, { error: 'This business’s calendar is not connected right now.' });
       }
       const { date, startTime } = await readBody(req);
-      if (!date || !startTime) {
-        return sendJson(res, 400, { error: 'A new date and time are both required.' });
+      if (!googleCalendar.isValidDate(date) || !googleCalendar.isValidTime(startTime)) {
+        return sendJson(res, 400, { error: 'Please pick a real date and time.' });
       }
       try {
         const durationMinutes = Math.round((new Date(appt.endAt) - new Date(appt.startAt)) / 60000) || 60;
@@ -4236,6 +4561,9 @@ try{var r=await fetch('/api/clients/'+id+'/replace-number',{method:'POST',header
           durationMinutes,
           timeZone: appt.timeZone,
         });
+        if (result.past) {
+          return sendJson(res, 400, { error: 'That time has already passed. Please pick a time in the future.' });
+        }
         if (result.conflict) {
           return sendJson(res, 200, { conflict: true });
         }
@@ -4303,7 +4631,8 @@ try{var r=await fetch('/api/clients/'+id+'/replace-number',{method:'POST',header
             note: "Couldn't send a text on this call. Take whatever details you can with log_job_request and tell them someone will call back.",
           });
         }
-        const helpUrl = `${publicBaseUrl(url)}/help/${clientRecord.id}`;
+        const helpToken = db.createHelpLinkToken(clientRecord.id);
+        const helpUrl = `${publicBaseUrl(url)}/help/${clientRecord.id}?k=${helpToken}`;
         const companyName = clientRecord.intake?.companyName || 'us';
         const sms = await sendSms({
           to: callerNumber,
@@ -4347,18 +4676,22 @@ try{var r=await fetch('/api/clients/'+id+'/replace-number',{method:'POST',header
     const helpPageMatch = pathname.match(/^\/help\/([^/]+)$/);
     if (helpPageMatch && req.method === 'GET') {
       const clientRecord = db.getClient(helpPageMatch[1]);
-      if (!clientRecord || clientRecord.status !== 'paid') {
+      const helpKey = url.searchParams.get('k');
+      // A link texted from a real call works on every plan. Without a valid
+      // one it's just a chat page, which only plans with website chat get.
+      const linkOk = !!clientRecord && db.isValidHelpLinkToken(clientRecord.id, helpKey);
+      if (!clientRecord || clientRecord.status !== 'paid' || (!linkOk && !planAllows(clientRecord.plan, 'websiteChat'))) {
         res.writeHead(404, { 'content-type': 'text/html; charset=utf-8' });
-        return res.end(simpleHtmlPage('Page not found', "This link isn't available any more.", '/', 'Go to Dispatch AI'));
+        return res.end(simpleHtmlPage('Page not found', "This link isn't available any more. Please give the business a call.", '/', 'Go to Dispatch AI'));
       }
       res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
-      return res.end(renderHostedSitePage(clientRecord, 'text-link'));
+      return res.end(renderHostedSitePage(clientRecord, 'text-link', linkOk ? helpKey : null));
     }
 
     const hostedSiteMatch = pathname.match(/^\/site\/([^/]+)$/);
     if (hostedSiteMatch && req.method === 'GET') {
       const clientRecord = db.getClientByHostedPageSlug(hostedSiteMatch[1]);
-      if (!clientRecord || !clientRecord.hostedPageEnabled || clientRecord.status !== 'paid') {
+      if (!clientRecord || !clientRecord.hostedPageEnabled || clientRecord.status !== 'paid' || !planAllows(clientRecord.plan, 'websiteChat')) {
         res.writeHead(404, { 'content-type': 'text/html; charset=utf-8' });
         return res.end(
           simpleHtmlPage(
@@ -4380,9 +4713,27 @@ try{var r=await fetch('/api/clients/'+id+'/replace-number',{method:'POST',header
 
     sendJson(res, 404, { error: 'not found' });
   } catch (err) {
+    // Bad request bodies get a friendly 400 (or 413); anything else is
+    // logged in full but the visitor only sees a plain message, never
+    // internal details.
+    if (err && err.expose && err.statusCode) {
+      return sendJson(res, err.statusCode, { error: err.message }, pathname === '/api/widget-chat' ? WIDGET_CORS_HEADERS : {});
+    }
     console.error(err);
-    sendJson(res, 500, { error: err.message || 'Internal server error' });
+    if (err && err.name === 'CorruptDataFileError') {
+      return sendJson(res, 503, { error: "Sorry, something's wrong on our side and we've been alerted. Please try again later." });
+    }
+    sendJson(res, 500, { error: 'Sorry, something went wrong. Please try again.' });
   }
+});
+
+// A data file that can't be read stops all changes (see lib/db.js) -- tell
+// the founder straight away so it can be fixed by hand.
+db.onCorruptDataFile((error) => {
+  notifyFounderUrgent({
+    subject: `a data file can't be read (${require('path').basename(error.file)})`,
+    details: `${error.message}\n\nThe app has stopped saving changes to it rather than overwrite it with an empty list. Check the file on the Render disk (it may need restoring from a backup), then restart the app.`,
+  });
 });
 
 server.listen(PORT, () => {
