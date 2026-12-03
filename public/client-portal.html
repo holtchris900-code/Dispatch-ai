@@ -241,7 +241,8 @@ function escapeAttr(str) {
     .replace(/&/g, '&amp;')
     .replace(/"/g, '&quot;')
     .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;');
+    .replace(/>/g, '&gt;')
+    .replace(/'/g, '&#39;');
 }
 
 function api(path, options) {
@@ -353,7 +354,7 @@ function renderHostedPage(data) {
     const siteUrl = window.location.origin + '/site/' + data.hostedPageSlug;
     hint.textContent = "Live -- share this link anywhere you'd normally share a website.";
     box.innerHTML =
-      '<div style="font-size:13.5px; margin-bottom:8px;"><a href="' + siteUrl + '" target="_blank" style="color:var(--accent); font-weight:600;">' + siteUrl + '</a></div>' +
+      '<div style="font-size:13.5px; margin-bottom:8px;"><a href="' + escapeAttr(siteUrl) + '" target="_blank" style="color:var(--accent); font-weight:600;">' + escapeAttr(siteUrl) + '</a></div>' +
       '<button class="btn btn-secondary" id="disableHostedBtn">Turn off</button>';
     const btn = document.getElementById('disableHostedBtn');
     if (btn) btn.addEventListener('click', async () => {
@@ -411,10 +412,10 @@ function renderPhone(data) {
       resultBox.textContent = 'Creating phone agent...';
       const data2 = await api('/create-phone-agent', { method: 'POST' });
       if (data2.demoMode) {
-        resultBox.innerHTML = '<span style="color:#e8b86d;">' + data2.message + '</span>';
+        resultBox.innerHTML = '<span style="color:#e8b86d;">' + escapeAttr(data2.message) + '</span>';
         btn.disabled = false;
       } else if (data2.error) {
-        resultBox.innerHTML = '<span style="color:#e88888;">' + data2.error + '</span>';
+        resultBox.innerHTML = '<span style="color:#e88888;">' + escapeAttr(data2.error) + '</span>';
         btn.disabled = false;
       } else {
         load();
@@ -825,7 +826,7 @@ function renderConversations(conversations) {
     }
 
     return '<div style="border:1px solid var(--line); border-radius:10px; padding:10px; margin-bottom:8px;">' +
-      '<div style="display:flex; justify-content:space-between; gap:10px; font-size:12px; color:var(--ink-soft);"><span>' + new Date(c.updatedAt).toLocaleString() + '</span><span>' + outcomeLabel + '</span></div>' +
+      '<div style="display:flex; justify-content:space-between; gap:10px; font-size:12px; color:var(--ink-soft);"><span>' + new Date(c.updatedAt).toLocaleString() + '</span><span>' + escapeAttr(outcomeLabel) + '</span></div>' +
       (contactBits ? '<div style="font-size:12.5px; margin-top:4px;">' + contactBits + '</div>' : '') +
       (c.summary ? '<div style="font-size:12.5px; color:var(--ink-soft); margin-top:4px;">' + escapeAttr(c.summary) + '</div>' : '') +
       '<details style="margin-top:6px;"><summary style="font-size:12px; color:var(--accent); cursor:pointer;">View full chat</summary>' +
@@ -861,11 +862,11 @@ function renderConversations(conversations) {
       btn.textContent = 'Sending...';
       const data = await api('/conversations/' + id + '/follow-up/send', { method: 'POST' });
       if (data.demoMode) {
-        resultBox.innerHTML = '<span style="color:#e8b86d;">' + data.message + '</span>';
+        resultBox.innerHTML = '<span style="color:#e8b86d;">' + escapeAttr(data.message) + '</span>';
         btn.disabled = false;
         btn.textContent = 'Send now';
       } else if (data.error) {
-        resultBox.innerHTML = '<span style="color:#e88888;">' + data.error + '</span>';
+        resultBox.innerHTML = '<span style="color:#e88888;">' + escapeAttr(data.error) + '</span>';
         btn.disabled = false;
         btn.textContent = 'Send now';
       } else {
@@ -885,7 +886,7 @@ document.getElementById('saveScriptBtn').addEventListener('click', async () => {
   const data = await api('/script', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ script }) });
   resultBox.style.display = 'block';
   if (data.error) {
-    resultBox.innerHTML = '<span style="color:#e88888;">' + data.error + '</span>';
+    resultBox.innerHTML = '<span style="color:#e88888;">' + escapeAttr(data.error) + '</span>';
   } else if (data.autoApplied) {
     resultBox.innerHTML = '<span style="color:#6fcf8e;">Saved and live.</span>';
   } else {
@@ -902,7 +903,7 @@ document.getElementById('manageBillingBtn').addEventListener('click', async () =
   resultBox.textContent = 'Generating link...';
   const data = await api('/portal', { method: 'POST' });
   if (data.demoMode) {
-    resultBox.innerHTML = '<span style="color:#e8b86d;">' + data.message + '</span>';
+    resultBox.innerHTML = '<span style="color:#e8b86d;">' + escapeAttr(data.message) + '</span>';
   } else if (data.url) {
     window.location.href = data.url;
   } else {
@@ -921,9 +922,9 @@ document.getElementById('moneyBackBtn').addEventListener('click', async () => {
   const data = await api('/refund-guarantee', { method: 'POST' });
   btn.disabled = false;
   if (data.demoMode) {
-    resultBox.innerHTML = '<span style="color:#e8b86d;">' + data.message + '</span>';
+    resultBox.innerHTML = '<span style="color:#e8b86d;">' + escapeAttr(data.message) + '</span>';
   } else if (data.error) {
-    resultBox.innerHTML = '<span style="color:#e88888;">' + data.error + '</span>';
+    resultBox.innerHTML = '<span style="color:#e88888;">' + escapeAttr(data.error) + '</span>';
   } else if (data.refunded) {
     resultBox.innerHTML = '<span style="color:#6fcf8e;">Refund issued and subscription cancelled. A confirmation has been sent to your email.</span>';
     load();
@@ -941,7 +942,7 @@ document.querySelectorAll('.resub-btn').forEach((btn) => {
       method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ plan: btn.dataset.plan }),
     });
     if (data.demoMode) {
-      resultBox.innerHTML = '<span style="color:#e8b86d;">' + data.message + '</span>';
+      resultBox.innerHTML = '<span style="color:#e8b86d;">' + escapeAttr(data.message) + '</span>';
     } else if (data.url) {
       window.location.href = data.url;
     } else {

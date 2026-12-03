@@ -21,7 +21,8 @@ const { buildScriptSafetyCheckPrompt, parseScriptSafetyCheck } = require('./lib/
 const { sendEmail } = require('./lib/emailClient');
 const { buildFounderSummary } = require('./lib/founderSummary');
 const { buildBookingConfirmationEmail } = require('./lib/bookingEmail');
-const { createCheckoutSession, verifyStripeSignature, createPortalSession, getCheckoutSession, createInvoiceItem, createRefund, cancelSubscriptionImmediately } = require('./lib/stripeClient');
+const { createCheckoutSession, verifyStripeSignature, createPortalSession, getCheckoutSession, createInvoiceItem, createRefund, cancelSubscriptionImmediately, findInvoicePaymentId } = require('./lib/stripeClient');
+const { subscriptionIdFromInvoice, paymentIdFromInvoice } = require('./lib/stripeInvoice');
 const { createPhoneAgent, updatePhoneAgentTools, retellWebhookToken, importPhoneNumber, PHONE_AGENT_TOOLS_VERSION, getAgentSnapshot, deletePhoneNumber } = require('./lib/retellClient');
 const { provisionPhoneNumber } = require('./lib/phoneProvisioning');
 const { sendSms, assignNumberToMessaging } = require('./lib/telnyxClient');
@@ -524,6 +525,36 @@ async function maybeSendFounderSummary(now = new Date()) {
 // Catch up shortly after start-up (e.g. the server was asleep at 07:00).
 setTimeout(() => maybeSendFounderSummary(), 20 * 1000).unref();
 
+// One-off fix (runs once, on the first start after this change): before
+// invoice.paid ignored £0 invoices, the £0 invoice Stripe sends when a free
+// trial starts could set firstChargeAt with no payment id. That made the
+// trial look like a real payment (wrong money-back window, wrong founder
+// summary). Clears firstChargeAt on those records so the client's real
+// first payment is recorded when it happens. Only touches records with no
+// payment id and no recorded amount whose "first charge" landed within two
+// days of checkout -- i.e. at trial start, not at the real trial-end charge.
+function clearZeroInvoiceFirstCharges() {
+  const SETTING = 'zeroInvoiceFirstChargeCleanupDone';
+  if (db.getAppSetting(SETTING)) return;
+  let cleared = 0;
+  for (const c of db.listClients()) {
+    if (!c.firstChargeAt || c.firstChargeId || c.firstChargeAmount != null) continue;
+    const chargedMs = new Date(c.firstChargeAt).getTime();
+    const paidMs = c.paidAt ? new Date(c.paidAt).getTime() : NaN;
+    if (Number.isFinite(paidMs) && Math.abs(chargedMs - paidMs) > 2 * 24 * 60 * 60 * 1000) continue;
+    db.updateClient(c.id, { firstChargeAt: null });
+    cleared += 1;
+    console.log(`Cleared firstChargeAt for client ${c.id} (set by a £0 trial-start invoice).`);
+  }
+  db.setAppSetting(SETTING, new Date().toISOString());
+  if (cleared) console.log(`£0 invoice clean-up: cleared firstChargeAt on ${cleared} client(s).`);
+}
+try {
+  clearZeroInvoiceFirstCharges();
+} catch (err) {
+  console.error('£0 invoice clean-up failed:', err.message || err);
+}
+
 // Reads a JSON body up to 15MB -- only for the verification form, which
 // carries a photo or PDF of the client's ID. Every other route keeps
 // readBody's 2MB limit.
@@ -963,12 +994,13 @@ async function executeBookingTool(name, input, clientRecord, source = 'website c
     // Deliberately placed BEFORE the Google Calendar connection check below
     // -- flagging an emergency has nothing to do with calendar booking, and
     // must work for every client regardless of whether they've connected a
-    // calendar yet. Tries to text the on-call number first (if the client
-    // provided one and has a live Retell phone number to text from), falls
-    // back to emailing the business's own contact address otherwise -- so
-    // every client gets SOME real alert, never just a note nobody sees
-    // until morning. Never throws: a live call or chat must never break
-    // just because this alert failed to send.
+    // calendar yet. If the client gave an on-call number (and has a live
+    // number to ring or text from), it places an automated briefing call,
+    // falling back to a text if the call can't be placed. The business's
+    // contact email is ALWAYS emailed too, not just as a last resort. The
+    // note back to the AI only says someone was alerted if at least one of
+    // these actually went out. Never throws: a live call or chat must never
+    // break just because an alert failed to send.
     const companyName = clientRecord.intake?.companyName || 'the business';
     const emergencySummaryLines = [
       `Possible emergency reported via Dispatch AI (${source}).`,
@@ -977,57 +1009,71 @@ async function executeBookingTool(name, input, clientRecord, source = 'website c
       input.callerPhone ? `Phone: ${input.callerPhone}` : null,
     ].filter(Boolean).join('\n');
 
-    const onCallNumber = clientRecord.intake?.onCallNumber;
-    if (onCallNumber && clientRecord.retellPhoneNumber) {
+    // Retell and Telnyx both need +44... numbers; owners usually type 07...
+    const onCallNumber = toE164Uk(clientRecord.intake?.onCallNumber);
+    const fromNumber = toE164Uk(clientRecord.retellPhoneNumber);
+    let called = false;
+    let texted = false;
+    let emailed = false;
+
+    if (onCallNumber && fromNumber) {
       try {
         const call = await placeEmergencyAlertCall(db, {
-          fromNumber: clientRecord.retellPhoneNumber,
+          fromNumber,
           toNumber: onCallNumber,
           companyName,
           issueSummary: input.issueSummary,
           callerName: input.callerName,
           callerPhone: input.callerPhone,
         });
-        if (call) {
-          return {
-            alerted: true,
-            note: "An automated call is going out to the on-call number right now to brief them on this. Tell the caller it's been flagged as urgent and someone will reach out right away.",
-          };
-        }
+        called = !!(call && call.callId);
       } catch (err) {
         console.error(`Emergency alert call failed for client ${clientRecord.id}:`, err.message || err);
       }
-    }
-    if (onCallNumber && clientRecord.retellPhoneNumber) {
-      try {
-        await sendSms({ to: onCallNumber, from: clientRecord.retellPhoneNumber, senderName: clientRecord.intake?.companyName, text: emergencySummaryLines });
-        return {
-          alerted: true,
-          note: 'The on-call number has just been texted about this. Tell the caller it has been flagged as urgent and someone will reach out right away.',
-        };
-      } catch (err) {
-        console.error(`Emergency SMS alert failed for client ${clientRecord.id}:`, err.message || err);
+      if (!called) {
+        try {
+          // sendSms reports failure as { success: false } rather than throwing.
+          const sms = await sendSms({ to: onCallNumber, from: fromNumber, senderName: clientRecord.intake?.companyName, text: emergencySummaryLines });
+          texted = !!(sms && sms.success);
+          if (!texted) console.error(`Emergency SMS alert failed for client ${clientRecord.id}:`, (sms && (sms.error || sms.message)) || 'unknown error');
+        } catch (err) {
+          console.error(`Emergency SMS alert failed for client ${clientRecord.id}:`, err.message || err);
+        }
       }
     }
+
     if (clientRecord.intake?.contactEmail) {
       try {
-        await sendEmail({
+        const sent = await sendEmail({
           to: clientRecord.intake.contactEmail,
           subject: `Possible emergency reported -- ${companyName}`,
           text: emergencySummaryLines,
           fromName: 'Dispatch AI',
         });
-        return {
-          alerted: true,
-          note: 'The business has just been emailed about this. Tell the caller it has been flagged as urgent and someone will follow up as soon as possible.',
-        };
+        emailed = !!(sent && !sent.demoMode);
       } catch (err) {
         console.error(`Emergency email alert failed for client ${clientRecord.id}:`, err.message || err);
       }
     }
+
+    const channels = [
+      called ? 'an automated call is going out to the on-call number right now to brief them' : null,
+      texted ? 'the on-call number has just been texted' : null,
+      emailed ? 'the business has just been emailed' : null,
+    ].filter(Boolean);
+    if (channels.length === 0) {
+      return {
+        alerted: false,
+        note: "Couldn't reach the business automatically just now. Still treat this as urgent -- tell the caller a team member will follow up as soon as possible, and don't say anyone has been alerted.",
+      };
+    }
+    const joined = channels.length > 1 ? channels.slice(0, -1).join(', ') + ' and ' + channels[channels.length - 1] : channels[0];
     return {
-      alerted: false,
-      note: "Couldn't reach the business automatically just now. Still treat this as urgent -- tell the caller a team member will follow up as soon as possible.",
+      alerted: true,
+      called,
+      texted,
+      emailed,
+      note: `Done: ${joined}. Tell the caller it's been flagged as urgent and someone will be in touch as soon as possible.`,
     };
   }
   if (name === 'log_job_request') {
@@ -1351,13 +1397,40 @@ function simpleHtmlPage(title, message, backHref, linkLabel = 'Back to dashboard
   return `<!DOCTYPE html>
 <html lang="en">
 <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>${title} â Dispatch AI</title>
+<title>${title} — Dispatch AI</title>
 <link rel="stylesheet" href="/styles.css"></head>
 <body><div class="wrap"><section style="padding:60px 0; max-width:520px; margin:0 auto; text-align:center;">
 <h1 style="font-size:24px;">${title}</h1>
 <p style="color:#4b5563; font-size:15px;">${message}</p>
 <a class="btn btn-primary" href="${backHref}" style="display:inline-block; margin-top:16px;">${linkLabel}</a>
 </section></div></body></html>`;
+}
+
+// --- Google Calendar connect: one-time OAuth state -----------------------
+// Each connect click stores a fresh random value on the client (with where
+// to send them back, and a 15-minute expiry) and sends only that value to
+// Google as `state`. The callback looks the client up by it and clears it,
+// so a forged or replayed callback can't attach a calendar to anyone.
+const GOOGLE_OAUTH_STATE_TTL_MS = 15 * 60 * 1000;
+
+function startGoogleOAuth(clientRecord, returnTo) {
+  const state = crypto.randomBytes(32).toString('hex');
+  db.updateClient(clientRecord.id, {
+    googleOAuthState: state,
+    googleOAuthStateExpiresAt: Date.now() + GOOGLE_OAUTH_STATE_TTL_MS,
+    googleOAuthReturnTo: returnTo === 'portal' ? 'portal' : 'dashboard',
+  });
+  return state;
+}
+
+// Returns the client this state belongs to (and clears it so it can't be
+// used again), or null if it's missing, unknown or expired.
+function takeGoogleOAuthState(state) {
+  const clientRecord = db.getClientByGoogleOAuthState(state);
+  if (!clientRecord) return null;
+  const expired = !(clientRecord.googleOAuthStateExpiresAt > Date.now());
+  db.updateClient(clientRecord.id, { googleOAuthState: null, googleOAuthStateExpiresAt: null });
+  return expired ? null : clientRecord;
 }
 
 function escapeHtml(str) {
@@ -1761,9 +1834,15 @@ const server = http.createServer(async (req, res) => {
       // period's invoice -- the signal a client's minute allowance has
       // renewed, so their usage tracking (see the section above) starts
       // fresh instead of carrying last period's minutes forward forever.
-            if (event.type === 'invoice.paid') {
+      // Our webhook's API version (2026-07-29) moved the subscription and
+      // payment ids -- see lib/stripeInvoice.js, which reads old and new.
+      if (event.type === 'invoice.paid') {
         const invoice = event.data.object;
-        const clientRecord = invoice.subscription ? db.getClientBySubscriptionId(invoice.subscription) : null;
+        const subscriptionId = subscriptionIdFromInvoice(invoice);
+        const clientRecord = subscriptionId ? db.getClientBySubscriptionId(subscriptionId) : null;
+        if (!clientRecord) {
+          console.warn('Stripe webhook: invoice.paid with no matching client', invoice.id, subscriptionId || '(no subscription id found)');
+        }
         if (clientRecord) {
           const usageReset = {
             usageMinutesThisPeriod: 0,
@@ -1772,18 +1851,29 @@ const server = http.createServer(async (req, res) => {
             usageOverageNotifiedAt: null,
             overageMinutesBilled: null,
           };
-          // A client's very first invoice.paid is their real first payment
-          // (this fires when Stripe actually charges the card -- at trial
-          // end if they had a trial, immediately if not). Recorded once and
-          // never overwritten by later renewals, so the self-service
-          // money-back guarantee below always measures from the right
-          // date -- see MONEY_BACK_GUARANTEE_DAYS above.
-          if (!clientRecord.firstChargeAt) {
+          // A client's first invoice.paid with real money in it is their
+          // real first payment (at trial end if they had a trial, straight
+          // away if not). The £0 invoice Stripe sends when a trial starts
+          // still resets usage above, but isn't a payment. Recorded once
+          // and never overwritten by later renewals, so the self-service
+          // money-back guarantee always measures from the right date and
+          // refunds the right payment -- see MONEY_BACK_GUARANTEE_DAYS.
+          const amountPaid = Number(invoice.amount_paid) || 0;
+          if (!clientRecord.firstChargeAt && amountPaid > 0) {
+            let paymentId = paymentIdFromInvoice(invoice);
+            if (!paymentId) {
+              try {
+                paymentId = await findInvoicePaymentId(invoice.id);
+              } catch (err) {
+                console.error(`Couldn't look up the payment for invoice ${invoice.id}:`, err.message || err);
+              }
+            }
             usageReset.firstChargeAt = new Date().toISOString();
-            usageReset.firstChargeId = invoice.charge || invoice.payment_intent || null;
+            usageReset.firstChargeId = paymentId || null;
+            usageReset.firstChargeAmount = amountPaid;
           }
           db.updateClient(clientRecord.id, usageReset);
-          console.log(`Client ${clientRecord.id} usage reset for new billing period via Stripe webhook.`);
+          console.log(`Client ${clientRecord.id} usage reset for new billing period via Stripe webhook${amountPaid > 0 ? '' : ' (£0 invoice, not counted as a payment)'}.`);
         }
       }
 
@@ -2875,7 +2965,7 @@ const server = http.createServer(async (req, res) => {
         );
       }
       const baseUrl = `${url.protocol}//${url.host}`;
-      const authUrl = googleCalendar.getAuthUrl({ clientId: clientRecord.id, baseUrl, returnTo: `portal:${token}` });
+      const authUrl = googleCalendar.getAuthUrl({ state: startGoogleOAuth(clientRecord, 'portal'), baseUrl });
       res.writeHead(302, { location: authUrl });
       return res.end();
     }
@@ -3706,7 +3796,7 @@ try{var r=await fetch('/api/clients/'+id+'/replace-number',{method:'POST',header
         );
       }
       const baseUrl = `${url.protocol}//${url.host}`;
-      const authUrl = googleCalendar.getAuthUrl({ clientId: clientRecord.id, baseUrl });
+      const authUrl = googleCalendar.getAuthUrl({ state: startGoogleOAuth(clientRecord, 'dashboard'), baseUrl });
       res.writeHead(302, { location: authUrl });
       return res.end();
     }
@@ -3715,25 +3805,34 @@ try{var r=await fetch('/api/clients/'+id+'/replace-number',{method:'POST',header
     // calendar access. Public on purpose -- Google's own servers hit this
     // URL directly and can't carry the dashboard's Basic Auth header, the
     // same reason /api/stripe/webhook and /api/portal-session stay public.
-    // `state` carries the client ID through the redirect (set in
-    // getAuthUrl above).
+    // `state` is the one-time random value startGoogleOAuth stored on the
+    // client when the connection started -- see takeGoogleOAuthState.
     if (pathname === '/api/google-calendar/oauth-callback' && req.method === 'GET') {
       const code = url.searchParams.get('code');
-      const stateRaw = url.searchParams.get('state');
       const oauthError = url.searchParams.get('error');
       const baseUrl = `${url.protocol}//${url.host}`;
 
-      // `state` carries the client ID, and optionally (see getAuthUrl's
-      // `returnTo`) where to send them back afterwards -- the founder's
-      // dashboard by default, or a client's own self-service portal if
-      // that's where this connection was started from.
-      const [stateClientId, returnTo] = (stateRaw || '').split('::');
-      const backHref = returnTo && returnTo.startsWith('portal:')
-        ? `/client-portal.html?token=${returnTo.slice('portal:'.length)}`
+      const clientRecord = takeGoogleOAuthState(url.searchParams.get('state'));
+      if (!clientRecord) {
+        res.writeHead(400, { 'content-type': 'text/html; charset=utf-8' });
+        return res.end(
+          simpleHtmlPage(
+            'Calendar link expired',
+            "This calendar connection link isn't valid any more -- it only works once and expires after 15 minutes. Go back and click Connect Google Calendar again.",
+            '/',
+            'Back to Dispatch AI'
+          )
+        );
+      }
+      // Where to send them back: their own portal (token read from their
+      // record, never from the URL) or the founder's dashboard.
+      const backHref = clientRecord.googleOAuthReturnTo === 'portal' && clientRecord.clientPortalToken
+        ? `/client-portal.html?token=${clientRecord.clientPortalToken}`
         : '/dashboard';
       const backLabel = backHref.startsWith('/client-portal') ? 'Back to your account' : 'Back to dashboard';
+      const stateClientId = clientRecord.id;
 
-      if (oauthError || !code || !stateClientId) {
+      if (oauthError || !code) {
         res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
         return res.end(
           simpleHtmlPage(
@@ -3817,7 +3916,7 @@ try{var r=await fetch('/api/clients/'+id+'/replace-number',{method:'POST',header
       return res.end(
         simpleHtmlPage(
           "You're unsubscribed",
-          `${client.intake?.companyName || 'This business'} won't get any more marketing emails from Dispatch AI.`,
+          `${escapeHtml(client.intake?.companyName || 'This business')} won't get any more marketing emails from Dispatch AI.`,
           '/',
           'Back to Dispatch AI'
         )
@@ -4217,7 +4316,25 @@ try{var r=await fetch('/api/clients/'+id+'/replace-number',{method:'POST',header
           : { sent: false, note: "The text couldn't be sent. Take whatever details you can with log_job_request and tell them someone will call back." });
       }
 
-      const result = await executeBookingTool(payload.name, payload.args || {}, clientRecord, 'phone call', payload.call?.call_id || null);
+      // Fill in the caller's number from the call itself when the AI didn't
+      // pass one, so an emergency alert or job always has a number to ring.
+      const toolArgs = { ...(payload.args || {}) };
+      const callerFromNumber = payload.call?.from_number;
+      const retellCallId = payload.call?.call_id || null;
+      if (callerFromNumber) {
+        if (payload.name === 'flag_emergency' && !String(toolArgs.callerPhone || '').trim()) {
+          toolArgs.callerPhone = callerFromNumber;
+        }
+        if (payload.name === 'log_job_request' && !String(toolArgs.customerPhone || '').trim()) {
+          // Don't overwrite a number already saved for this call's job
+          // (log_job_request is called again when a detail is corrected).
+          const jobForCall = retellCallId
+            ? db.listJobsForClient(clientRecord.id).find((j) => j.callId === retellCallId)
+            : null;
+          if (!(jobForCall && jobForCall.customerPhone)) toolArgs.customerPhone = callerFromNumber;
+        }
+      }
+      const result = await executeBookingTool(payload.name, toolArgs, clientRecord, 'phone call', retellCallId);
       return sendJson(res, 200, result);
     }
 
@@ -4289,7 +4406,7 @@ server.listen(PORT, () => {
     console.log('WARNING: AGENT_RUN_SECRET is not set -- the daily email-marketing agent trigger (/api/internal/agents/email-marketing/run) will reject every request until this is set in Render.');
   }
 });
-const { placeEmergencyAlertCall } = require('./lib/retellClient');
+const { placeEmergencyAlertCall, toE164Uk } = require('./lib/retellClient');
 const serviceM8 = require('./lib/serviceM8Client');
 
 // Pushes a just-logged job into a client's own ServiceM8 account too, if

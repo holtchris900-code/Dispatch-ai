@@ -53,7 +53,8 @@ function escapeAttr(str) {
     .replace(/&/g, '&amp;')
     .replace(/"/g, '&quot;')
     .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;');
+    .replace(/>/g, '&gt;')
+    .replace(/'/g, '&#39;');
 }
 
 // --- Marketing agent (pending approvals + recent activity) ----------------
@@ -84,7 +85,7 @@ async function loadMarketing() {
         <div style="border:1px solid #e5e7eb; border-radius:10px; padding:12px; margin-bottom:8px; background:#fff;">
           <div style="display:flex; justify-content:space-between; gap:10px; font-size:12px; color:#6b7280;">
             <span>${escapeAttr(m.companyName)}</span>
-            <span>${MARKETING_KIND_LABELS[m.kind] || m.kind}</span>
+            <span>${escapeAttr(MARKETING_KIND_LABELS[m.kind] || m.kind)}</span>
           </div>
           <div style="font-size:13.5px; font-weight:600; margin-top:6px;">${escapeAttr(m.subject || '(no subject)')}</div>
           <div style="font-size:12.5px; color:#374151; margin-top:4px; white-space:pre-wrap;">${escapeAttr(m.body || '')}</div>
@@ -155,8 +156,8 @@ async function loadMarketing() {
     } else {
       recentBox.innerHTML = recent.map((m) => `
         <div style="display:flex; justify-content:space-between; gap:10px; font-size:12.5px; padding:6px 0; border-bottom:1px solid #f1f1f1;">
-          <span>${escapeAttr(m.companyName)} — ${MARKETING_KIND_LABELS[m.kind] || m.kind}</span>
-          <span style="color:#6b7280;">${MARKETING_STATUS_LABELS[m.status] || m.status} · ${new Date(m.createdAt).toLocaleDateString()}</span>
+          <span>${escapeAttr(m.companyName)} — ${escapeAttr(MARKETING_KIND_LABELS[m.kind] || m.kind)}</span>
+          <span style="color:#6b7280;">${escapeAttr(MARKETING_STATUS_LABELS[m.status] || m.status)} · ${new Date(m.createdAt).toLocaleDateString()}</span>
         </div>
       `).join('');
     }
@@ -251,7 +252,7 @@ async function loadClients() {
       if (client.hostedPageEnabled && client.hostedPageSlug) {
         const siteUrl = `${window.location.origin}/site/${client.hostedPageSlug}`;
         hostedPageHtml = `
-          <div style="font-size:12.5px; margin-bottom:8px;">✅ Live at <a href="${siteUrl}" target="_blank" style="color:#1e40af; font-weight:600;">${siteUrl}</a></div>
+          <div style="font-size:12.5px; margin-bottom:8px;">✅ Live at <a href="${escapeAttr(siteUrl)}" target="_blank" style="color:#1e40af; font-weight:600;">${escapeAttr(siteUrl)}</a></div>
           <button class="btn btn-secondary disable-hosted-page-btn" data-id="${client.id}">Turn off</button>
         `;
       } else {
@@ -278,7 +279,7 @@ async function loadClients() {
           <div class="retry-phone-number-result" data-id="${client.id}" style="margin-bottom:10px; display:none; font-size:12.5px;"></div>`;
         phoneHtml = `
           ${numberLine}
-          <div style="font-size:11.5px; color:#1e40af; margin-bottom:8px;">Retell agent ID: <code style="font-size:11px;">${client.retellAgentId}</code></div>
+          <div style="font-size:11.5px; color:#1e40af; margin-bottom:8px;">Retell agent ID: <code style="font-size:11px;">${escapeAttr(client.retellAgentId)}</code></div>
           ${retryButton}
           <input type="text" class="phone-number-input" data-id="${client.id}" value="${escapeAttr(client.retellPhoneNumber || '')}" placeholder="Paste the number here once it's assigned in Retell" style="width:100%; padding:8px; border-radius:6px; border:1px solid #bfdbfe; font-size:12.5px; margin-bottom:8px;" />
 
@@ -297,7 +298,7 @@ async function loadClients() {
           <div style="margin-top:16px; padding-top:14px; border-top:1px solid #bfdbfe;">
             <div style="font-size:12.5px; font-weight:600; margin-bottom:6px;">Website chat widget code</div>
             <div style="font-size:12px; color:#1e40af; margin-bottom:8px;">Send this to the client to paste into their own website (just before <code>&lt;/body&gt;</code>). It only works while they're on the Paid plan.</div>
-            <textarea readonly style="width:100%; padding:8px; border-radius:6px; border:1px solid #bfdbfe; font-size:11.5px; font-family:ui-monospace, monospace; min-height:60px;" onclick="this.select()">${widgetSnippet}</textarea>
+            <textarea readonly style="width:100%; padding:8px; border-radius:6px; border:1px solid #bfdbfe; font-size:11.5px; font-family:ui-monospace, monospace; min-height:60px;" onclick="this.select()">${escapeAttr(widgetSnippet)}</textarea>
             <div style="margin-top:8px;"><a href="/widget-guide.html" target="_blank" style="font-size:12px; color:#1e40af; font-weight:600;">Step-by-step install guide for WordPress, Wix, Squarespace &amp; more →</a></div>
           </div>
           <div style="margin-top:16px; padding-top:14px; border-top:1px solid #bfdbfe;">
@@ -340,7 +341,7 @@ async function loadClients() {
       `;
     } else if (client.status === 'cancelled') {
       const retellReminder = client.retellAgentId
-        ? `<div style="font-size:12.5px; margin-bottom:10px;">Retell agent ID <code style="font-size:11px;">${client.retellAgentId}</code>${client.retellPhoneNumber ? ` (number: ${escapeAttr(client.retellPhoneNumber)})` : ''} — pause or remove it in Retell's own dashboard so the number stops answering as this client.</div>`
+        ? `<div style="font-size:12.5px; margin-bottom:10px;">Retell agent ID <code style="font-size:11px;">${escapeAttr(client.retellAgentId)}</code>${client.retellPhoneNumber ? ` (number: ${escapeAttr(client.retellPhoneNumber)})` : ''} — pause or remove it in Retell's own dashboard so the number stops answering as this client.</div>`
         : `<div style="font-size:12.5px; margin-bottom:10px;">This client's AI agent should be considered off until they resubscribe. If they're connected to a real phone number, pause or remove that agent in Retell too.</div>`;
       billingHtml = `
         <div class="billing-box billing-cancelled">
@@ -354,7 +355,7 @@ async function loadClients() {
         billingHtml = `
           <div class="billing-box">
             <div style="font-size:13px; font-weight:600; margin-bottom:6px;">🤖 Auto-approved -- passed the automatic safety check</div>
-            <div style="font-size:12.5px; color:#4b5563; margin-bottom:10px;">Payment link emailed to ${client.intake?.contactEmail || 'the customer'} on ${new Date(client.customerEmailSentAt).toLocaleString()}. No action needed unless you want to send it again.</div>
+            <div style="font-size:12.5px; color:#4b5563; margin-bottom:10px;">Payment link emailed to ${escapeAttr(client.intake?.contactEmail || 'the customer')} on ${new Date(client.customerEmailSentAt).toLocaleString()}. No action needed unless you want to send it again.</div>
             ${paymentLinkButtons}
           </div>
         `;
@@ -383,7 +384,7 @@ async function loadClients() {
     // confirmation email not sending) where it still deserves a look.
     const reviewBanner = client.reviewReason
       ? `<div style="margin-top:10px; padding:12px 14px; background:#fef3c7; border:1px solid #fde68a; border-radius:10px; font-size:13px; color:#78350f;">
-          <strong>⚠️ Needs your review:</strong> ${client.reviewReason}
+          <strong>⚠️ Needs your review:</strong> ${escapeAttr(client.reviewReason)}
         </div>`
       : '';
 
@@ -406,15 +407,15 @@ async function loadClients() {
 
     card.innerHTML = `
       <div class="top-row">
-        <strong>${client.intake?.companyName || '(unnamed)'}</strong>
-        <span class="status-pill ${statusClass}">${client.status}</span>
+        <strong>${escapeAttr(client.intake?.companyName || '(unnamed)')}</strong>
+        <span class="status-pill ${statusClass}">${escapeAttr(client.status)}</span>
       </div>
       <div style="font-size:13px; color:#6b7280; margin-top:4px;">
-        ${client.intake?.trades || ''} · ${client.intake?.serviceArea || ''}${client.intake?.contactEmail ? ' · ' + client.intake.contactEmail : ''}
+        ${escapeAttr(client.intake?.trades || '')} · ${escapeAttr(client.intake?.serviceArea || '')}${client.intake?.contactEmail ? ' · ' + escapeAttr(client.intake.contactEmail) : ''}
       </div>
       ${reviewBanner}
       ${pendingEditBanner}
-      <textarea class="script-box" data-id="${client.id}">${client.script || ''}</textarea>
+      <textarea class="script-box" data-id="${client.id}">${escapeAttr(client.script || '')}</textarea>
       <div style="margin-top:10px; display:flex; gap:10px;">
         <button class="btn btn-secondary save-btn" data-id="${client.id}">Save edits</button>
         <button class="btn btn-primary approve-btn" data-id="${client.id}" ${scriptWasApproved ? 'disabled' : ''}>
@@ -465,11 +466,11 @@ async function loadClients() {
         const data = await res.json();
 
         if (data.demoMode) {
-          resultBox.innerHTML = `<span style="color:#9a3412;">${data.message}</span>`;
+          resultBox.innerHTML = `<span style="color:#9a3412;">${escapeAttr(data.message)}</span>`;
         } else if (data.url) {
           resultBox.innerHTML = `
             <div style="font-size:12.5px; margin-bottom:4px;">Send this link to the client to complete payment:</div>
-            <input type="text" readonly value="${data.url}" style="width:100%; padding:8px; border-radius:6px; border:1px solid #e5e7eb; font-size:12.5px;" onclick="this.select()" />
+            <input type="text" readonly value="${escapeAttr(data.url)}" style="width:100%; padding:8px; border-radius:6px; border:1px solid #e5e7eb; font-size:12.5px;" onclick="this.select()" />
           `;
         } else {
           resultBox.innerHTML = `<span style="color:#b91c1c;">Something went wrong generating the link.</span>`;
@@ -553,7 +554,7 @@ async function loadClients() {
             <div style="border:1px solid #e5e7eb; border-radius:10px; padding:10px; margin-bottom:8px; background:#fff;">
               <div style="display:flex; justify-content:space-between; gap:10px; font-size:12px; color:#6b7280;">
                 <span>${new Date(c.updatedAt).toLocaleString()}</span>
-                <span>${outcomeLabel}</span>
+                <span>${escapeAttr(outcomeLabel)}</span>
               </div>
               ${contactBits ? `<div style="font-size:12.5px; margin-top:4px;">${contactBits}</div>` : ''}
               ${c.summary ? `<div style="font-size:12.5px; color:#374151; margin-top:4px;">${escapeAttr(c.summary)}</div>` : ''}
@@ -607,11 +608,11 @@ async function loadClients() {
               const data = await res.json();
 
               if (data.demoMode) {
-                if (resultBox) resultBox.innerHTML = `<span style="color:#9a3412;">${data.message}</span>`;
+                if (resultBox) resultBox.innerHTML = `<span style="color:#9a3412;">${escapeAttr(data.message)}</span>`;
                 sendBtn.disabled = false;
                 sendBtn.textContent = 'Send now';
               } else if (data.error) {
-                if (resultBox) resultBox.innerHTML = `<span style="color:#b91c1c;">${data.error}</span>`;
+                if (resultBox) resultBox.innerHTML = `<span style="color:#b91c1c;">${escapeAttr(data.error)}</span>`;
                 sendBtn.disabled = false;
                 sendBtn.textContent = 'Send now';
               } else {
@@ -643,11 +644,11 @@ async function loadClients() {
         const data = await res.json();
 
         if (data.demoMode) {
-          resultBox.innerHTML = `<span style="color:#9a3412;">${data.message}</span>`;
+          resultBox.innerHTML = `<span style="color:#9a3412;">${escapeAttr(data.message)}</span>`;
         } else if (data.url) {
           resultBox.innerHTML = `
             <div style="font-size:12.5px; margin-bottom:4px;">Send this link to the client so they can manage or cancel their subscription (this link expires after a while, so send it promptly):</div>
-            <input type="text" readonly value="${data.url}" style="width:100%; padding:8px; border-radius:6px; border:1px solid #e5e7eb; font-size:12.5px;" onclick="this.select()" />
+            <input type="text" readonly value="${escapeAttr(data.url)}" style="width:100%; padding:8px; border-radius:6px; border:1px solid #e5e7eb; font-size:12.5px;" onclick="this.select()" />
           `;
         } else {
           resultBox.innerHTML = `<span style="color:#b91c1c;">Something went wrong generating the link.</span>`;
@@ -671,12 +672,12 @@ async function loadClients() {
         const data = await res.json();
 
         if (data.demoMode) {
-          resultBox.innerHTML = `<span style="color:#9a3412;">${data.message}</span>`;
+          resultBox.innerHTML = `<span style="color:#9a3412;">${escapeAttr(data.message)}</span>`;
           btn.disabled = false;
         } else if (data.agentId) {
           loadClients();
         } else {
-          resultBox.innerHTML = `<span style="color:#b91c1c;">${data.error || 'Something went wrong creating the phone agent.'}</span>`;
+          resultBox.innerHTML = `<span style="color:#b91c1c;">${escapeAttr(data.error || 'Something went wrong creating the phone agent.')}</span>`;
           btn.disabled = false;
         }
       } catch (err) {
@@ -756,7 +757,7 @@ async function loadClients() {
         if (data.url) {
           resultBox.innerHTML = `
             <div style="font-size:12.5px; margin-bottom:4px;">Send this link to the client:</div>
-            <input type="text" readonly value="${data.url}" style="width:100%; padding:8px; border-radius:6px; border:1px solid #bfdbfe; font-size:12.5px;" onclick="this.select()" />
+            <input type="text" readonly value="${escapeAttr(data.url)}" style="width:100%; padding:8px; border-radius:6px; border:1px solid #bfdbfe; font-size:12.5px;" onclick="this.select()" />
           `;
         } else {
           resultBox.innerHTML = `<span style="color:#b91c1c;">Something went wrong generating the link.</span>`;
@@ -813,7 +814,7 @@ async function loadClients() {
         if (data.url) {
           resultBox.innerHTML = `
             <div style="font-size:12.5px; margin-bottom:4px;">Send this link to the client:</div>
-            <input type="text" readonly value="${data.url}" style="width:100%; padding:8px; border-radius:6px; border:1px solid #bfdbfe; font-size:12.5px;" onclick="this.select()" />
+            <input type="text" readonly value="${escapeAttr(data.url)}" style="width:100%; padding:8px; border-radius:6px; border:1px solid #bfdbfe; font-size:12.5px;" onclick="this.select()" />
           `;
         } else {
           resultBox.innerHTML = `<span style="color:#b91c1c;">Something went wrong generating the link.</span>`;
@@ -872,7 +873,7 @@ async function loadClients() {
             <div style="border:1px solid #e5e7eb; border-radius:10px; padding:10px; margin-bottom:8px; background:#fff;">
               <div style="display:flex; justify-content:space-between; gap:10px; font-size:12.5px;">
                 <strong>${escapeAttr(c.name || '(unnamed)')}</strong>
-                <span style="color:#6b7280;">${statusLabel}</span>
+                <span style="color:#6b7280;">${escapeAttr(statusLabel)}</span>
               </div>
               ${meta ? `<div style="font-size:12px; color:#6b7280; margin-top:4px;">${meta}</div>` : ''}
             </div>
