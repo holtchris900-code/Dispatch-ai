@@ -39,6 +39,7 @@
     .script-body { padding: 14px; font-size: 14.5px; }
     .signup-actions .btn { flex: 1 1 100%; }
   }
+  .optional { font-weight: 400; color: var(--ink-soft); }
 </style>
 </head>
 <body>
@@ -89,15 +90,15 @@
           <input name="companyName" required placeholder="e.g. Summit Plumbing & Heating" />
         </div>
         <div class="field">
-          <label>Trade(s) offered</label>
+          <label>Trade(s) offered <span class="optional">(optional)</span></label>
           <input name="trades" placeholder="e.g. Plumbing and heating (Gas Safe registered)" />
         </div>
         <div class="field">
-          <label>Service area</label>
-          <input name="serviceArea" placeholder="Towns / postcodes you cover, e.g. Leeds, LS1-LS28" />
+          <label>Service area <span class="optional">(optional)</span></label>
+          <input name="serviceArea" placeholder="Towns or postcodes you cover, e.g. Harrogate, Knaresborough and nearby villages" />
         </div>
         <div class="field">
-          <label>Hours of operation</label>
+          <label>Hours of operation <span class="optional">(optional)</span></label>
           <input name="hours" placeholder="e.g. 8am-6pm Mon-Sat, 24/7 emergency call-outs" />
         </div>
         <div class="field">
@@ -113,12 +114,12 @@
       <fieldset>
         <legend>2. Services & Pricing</legend>
         <div class="field">
-          <label>Services offered & rough pricing</label>
+          <label>Services offered & rough pricing <span class="optional">(optional)</span></label>
           <div class="hint">List each service and a price range, or say "engineer confirms on-site" if you prefer not to quote by phone.</div>
           <textarea name="servicesAndPricing" placeholder="e.g. Call-out - £65 incl. first half hour, boiler service - £85, new boiler - quote after free survey..."></textarea>
         </div>
         <div class="field">
-          <label>Services you do NOT offer</label>
+          <label>Services you do NOT offer <span class="optional">(optional)</span></label>
           <textarea name="servicesNotOffered" placeholder="So the AI never implies you do these"></textarea>
         </div>
       </fieldset>
@@ -126,15 +127,15 @@
       <fieldset>
         <legend>3. Booking & Scheduling</legend>
         <div class="field">
-          <label>Scheduling software (if any)</label>
+          <label>Scheduling software <span class="optional">(optional)</span></label>
           <input name="schedulingSoftware" placeholder="e.g. ServiceM8, Tradify, Jobber, Google Calendar" />
         </div>
         <div class="field">
-          <label>Info to collect before booking</label>
+          <label>Info to collect before booking <span class="optional">(optional)</span></label>
           <input name="bookingInfoNeeded" placeholder="e.g. name, address &amp; postcode, mobile, best callback time, description of the problem" />
         </div>
-        <div class="field">
-          <label>Typical appointment length (minutes)</label>
+        <div class="field" id="apptLengthField">
+          <label id="apptLengthLabel">Typical appointment length (minutes) <span class="optional">(optional)</span></label>
           <input name="appointmentLengthMinutes" type="number" min="15" step="15" placeholder="e.g. 60" />
           <div class="hint">How long to block off on your calendar for a typical job, once you connect real calendar booking. Defaults to 60 minutes if left blank.</div>
         </div>
@@ -143,23 +144,24 @@
       <fieldset>
         <legend>4. Emergency Handling</legend>
         <div class="field">
-          <label>What counts as an emergency for your business?</label>
+          <label>What counts as an emergency for your business? <span class="optional">(optional)</span></label>
           <textarea name="emergencyDefinition" placeholder="e.g. no heating or hot water, burst pipe, water through a ceiling"></textarea>
         </div>
         <div class="field">
-          <label>What should the AI do differently for an emergency?</label>
+          <label>What should the AI do differently for an emergency? <span class="optional">(optional)</span></label>
           <textarea name="emergencyHandling" placeholder="e.g. offer a same-day call-out, transfer to my on-call mobile"></textarea>
         </div>
         <div class="field">
-          <label>After-hours / on-call transfer number (optional)</label>
-          <input name="onCallNumber" placeholder="Your mobile, for urgent calls and when a caller asks for a person" />
+          <label>After-hours / on-call number <span class="optional">(optional)</span></label>
+          <input name="onCallNumber" placeholder="Your mobile or landline" />
+          <div class="hint">For urgent calls and when a caller asks for a person. Landlines get a call rather than a text.</div>
         </div>
       </fieldset>
 
       <fieldset>
-        <legend>5. Tone & Disclosure</legend>
+        <legend>5. Tone</legend>
         <div class="field">
-          <label>Preferred greeting / tone</label>
+          <label>Preferred greeting / tone <span class="optional">(optional)</span></label>
           <input name="tonePreference" placeholder="e.g. warm and casual, or more formal" />
         </div>
       </fieldset>
@@ -167,17 +169,18 @@
       <fieldset>
         <legend>6. Common Questions</legend>
         <div class="field">
-          <label>Your 5-10 most common phone questions & honest answers</label>
+          <label>Your 5-10 most common phone questions & honest answers <span class="optional">(optional)</span></label>
+          <div class="hint">Skip this if you're short on time; you can add them later.</div>
           <textarea name="commonQuestions" placeholder="e.g. Do you offer finance? Yes, 0% over 12 months on new boilers. Are you Gas Safe registered? Yes..."></textarea>
         </div>
         <div class="field">
-          <label>Questions the AI should always hand off to a human</label>
+          <label>Questions the AI should always hand off to a human <span class="optional">(optional)</span></label>
           <textarea name="deferToHuman" placeholder="e.g. warranty disputes, complaints"></textarea>
         </div>
       </fieldset>
 
       <div class="field" style="font-size:13px; color:var(--ink-soft); line-height:1.5;">
-        <strong style="color:var(--ink);">About your phone number:</strong> UK rules mean a new business number needs a photo ID and a proof of address (like a utility bill or bank statement) before it can go live. You'll upload these from your account after you start your trial, and the number is usually live within a few working days. Your script is ready straight away.
+        <strong style="color:var(--ink);">About your phone number:</strong> UK rules mean our phone provider checks who each business number belongs to. After you start your trial, you send a photo of your passport or driving licence, your business address, and a link to your business online (a website, Facebook page or Checkatrade profile is fine; if you have none of these, email <a href="mailto:hello@dispatchai.uk">hello@dispatchai.uk</a>) from your account. It's usually approved within a working day or two. Your script is ready straight away.
       </div>
 
            <div class="field" style="display:flex; align-items:flex-start; gap:10px;">
@@ -242,13 +245,52 @@
       <button class="btn btn-primary" id="helpChatSend">Send</button>
     </div>
     <div class="demo-mode-banner" id="helpChatDemoBanner" style="margin: 0 14px 14px;">
-      Running in placeholder mode — add your ANTHROPIC_API_KEY in .env to get real AI answers instead of this canned message.
+      The help chat is resting for a moment. Please try again in a few minutes, or email hello@dispatchai.uk.
     </div>
   </div>
 </div>
 
 <script>
 const form = document.getElementById('intakeForm');
+
+// Saves the form as it's filled in, so a refresh or a dropped connection
+// doesn't lose ten minutes of answers. Only in this browser; cleared once
+// the form is sent. Storage can be blocked (private browsing), so every
+// use is wrapped and the form works the same without it.
+const DRAFT_KEY = 'dispatchai_onboard_draft';
+function saveDraft() {
+  try {
+    const data = Object.fromEntries(new FormData(form).entries());
+    delete data.agreeTerms;
+    localStorage.setItem(DRAFT_KEY, JSON.stringify(data));
+  } catch (err) { /* storage unavailable: nothing to do */ }
+}
+function restoreDraft() {
+  let data = null;
+  try { data = JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null'); } catch (err) { data = null; }
+  if (!data || typeof data !== 'object') return;
+  const chosenPlan = new URLSearchParams(window.location.search).get('plan');
+  for (const [name, value] of Object.entries(data)) {
+    if (name === 'plan' && chosenPlan) continue; // the pricing-page choice wins
+    const field = form.elements[name];
+    if (field && typeof value === 'string' && field.type !== 'checkbox' && field.type !== 'file') field.value = value;
+  }
+}
+function clearDraft() {
+  try { localStorage.removeItem(DRAFT_KEY); } catch (err) { /* ignore */ }
+}
+
+// Solo has no calendar booking, so appointment length doesn't apply.
+function updatePlanFields() {
+  const plan = form.elements.plan ? form.elements.plan.value : '';
+  document.getElementById('apptLengthField').style.display = plan === 'solo' ? 'none' : '';
+}
+
+restoreDraft();
+document.addEventListener('DOMContentLoaded', updatePlanFields);
+updatePlanFields();
+form.addEventListener('input', saveDraft);
+form.addEventListener('change', () => { saveDraft(); updatePlanFields(); });
 form.addEventListener('submit', async (e) => {
   e.preventDefault();
   const formData = new FormData(form);
@@ -267,6 +309,7 @@ form.addEventListener('submit', async (e) => {
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || 'Unknown error');
 
+    clearDraft();
     showSignupResult(data, payload);
   } catch (err) {
     alert('Something went wrong: ' + err.message);
