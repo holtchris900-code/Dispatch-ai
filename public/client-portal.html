@@ -457,7 +457,7 @@ function renderNumberSetup(box, data) {
   if (onItsWay) {
     box.innerHTML =
       '<div style="font-size:13.5px; font-weight:600; margin-bottom:6px;">📞 Your number is on its way</div>' +
-      '<p class="section-hint" style="margin:0;">Thanks -- your business details are with our phone provider for checking. This usually takes a few working days. We\'ll email you as soon as your number is live, and it will appear here.</p>';
+      '<p class="section-hint" style="margin:0;">Thanks -- your business details are with our phone provider for checking. It\'s usually approved within a working day or two. We\'ll email you as soon as your number is live, and it will appear here.</p>';
     return;
   }
   const failedNote = setup && setup.status === 'failed'
@@ -469,7 +469,7 @@ function renderNumberSetup(box, data) {
   box.innerHTML =
     failedNote +
     '<div style="font-size:13.5px; font-weight:600; margin-bottom:6px;">Get your phone number</div>' +
-    '<p class="section-hint" style="margin-top:0;">UK rules mean our phone provider has to check who each business number belongs to before it can go live. Fill this in once -- it\'s usually live within a few working days, and we\'ll email you when your number is ready.</p>' +
+    '<p class="section-hint" style="margin-top:0;">UK rules mean our phone provider checks who each business number belongs to. Fill this in once: a photo of your passport or driving licence, your business address, and a link to your business online (a website, Facebook page or Checkatrade profile is fine; if you have none of these, email hello@dispatchai.uk). It\'s usually approved within a working day or two, and we\'ll email you when your number is ready.</p>' +
     field('nvBusiness', 'Business name (as customers know it)', 'value="' + escapeAttr(data.companyName || '') + '" autocomplete="organization"') +
     field('nvFirst', 'Your first name (as on your ID)', 'autocomplete="given-name"') +
     field('nvLast', 'Your last name (as on your ID)', 'autocomplete="family-name"') +
