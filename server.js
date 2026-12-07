@@ -13,6 +13,7 @@ const db = require('./lib/db');
 const { callClaude } = require('./lib/claude');
 const { buildScriptGenerationPrompt, DEMO_SYSTEM_PROMPT, buildPersonalizedDemoPrompt } = require('./lib/scriptPrompt');
 const { demoPromptFor, demoPersonaFor, DEMO_PROMPTS, DEMO_COMPANY_NAMES } = require('./lib/demoPrompts');
+const { demoVoiceAgentSettings, demoAgentConfigHash, isDemoAgentCurrent } = require('./lib/demoVoiceAgent');
 const { HELP_CHAT_SYSTEM_PROMPT } = require('./lib/helpChatPrompt');
 const { isWithinBusinessHours } = require('./lib/businessHours');
 const { buildWidgetChatSystemPrompt } = require('./lib/widgetChatPrompt');
@@ -1821,11 +1822,10 @@ const demoChatIpLimit = createLimiter({ windowMs: 10 * 60 * 1000, max: 30 });
 const demoVoiceIpLimit = createLimiter({ windowMs: 10 * 60 * 1000, max: 20 });
 
 // --- Live voice demo agents (see /api/demo/voice-agent) ---------------------
-// Short calls only, so the public demo can't run up long (paid) calls.
-const DEMO_VOICE_MAX_CALL_MS = 3 * 60 * 1000;
-const demoVoiceAgentSettings = () => ({ max_call_duration_ms: DEMO_VOICE_MAX_CALL_MS });
-const demoPromptHash = (persona) =>
-  crypto.createHash('sha256').update(DEMO_PROMPTS[persona]).digest('hex').slice(0, 16);
+// Settings (max call length, interruption sensitivity, denoising) and the
+// "is it up to date" check live in lib/demoVoiceAgent.js. The stored
+// promptHash covers the prompt AND those settings, so changing either
+// refreshes each cached demo agent once.
 // One create/refresh at a time per persona, so two visitors arriving
 // together don't make two agents.
 const demoVoiceAgentInFlight = new Map();
@@ -1840,14 +1840,15 @@ function getDemoVoiceAgent(persona) {
 async function ensureDemoVoiceAgent(persona) {
   const script = DEMO_PROMPTS[persona];
   const companyName = `${DEMO_COMPANY_NAMES[persona]} (live voice demo)`;
-  const promptHash = demoPromptHash(persona);
+  const settings = demoVoiceAgentSettings();
+  const promptHash = demoAgentConfigHash(script, settings);
   const cached = db.getDemoAgents()[persona];
 
   if (cached && cached.agentId) {
-    if (cached.toolsVersion === PHONE_AGENT_TOOLS_VERSION && cached.promptHash === promptHash) {
+    if (isDemoAgentCurrent(cached, { toolsVersion: PHONE_AGENT_TOOLS_VERSION, prompt: script, settings })) {
       return cached;
     }
-    // Out of date: refresh its prompt, voice and max call length. If that
+    // Out of date: refresh its prompt, voice and agent settings. If that
     // fails, keep using the old agent (better than no demo) and leave the
     // stored version alone so the next visitor tries again.
     try {
@@ -1856,7 +1857,7 @@ async function ensureDemoVoiceAgent(persona) {
         agentId: cached.agentId,
         companyName,
         script,
-        agentSettings: demoVoiceAgentSettings(),
+        agentSettings: settings,
       });
       if (!updated || !updated.updated) return cached;
       return db.saveDemoAgentFor(persona, {
@@ -1875,7 +1876,7 @@ async function ensureDemoVoiceAgent(persona) {
   const created = await createPhoneAgent({
     companyName,
     script,
-    agentSettings: demoVoiceAgentSettings(),
+    agentSettings: settings,
   });
   if (created.demoMode) return null;
   return db.saveDemoAgentFor(persona, {
