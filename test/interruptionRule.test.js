@@ -13,13 +13,20 @@ const RULE_LINES = [
   "- If they interrupted with a real question or new information, deal with that first, briefly. Then return to what you were saying only if it still matters, using a short link like 'And just to finish what I was saying…'. Don't repeat anything you'd already said before the interruption.",
   "- If what they said makes your unfinished point irrelevant (e.g. you were asking about a leak and they say it's not a leak), drop it and move on.",
   '- If safety advice was cut off (gas, carbon monoxide, electrical danger), always go back and finish it in full, even if they asked something else.',
-  "- If your greeting was cut off, don't repeat the whole greeting. Just ask how you can help.",
+  "- If your greeting was cut off, first deal with whatever the caller said. Then briefly finish only the parts of the greeting they didn't hear, especially that you're an AI assistant and that calls may be recorded, if you hadn't said those yet. Don't repeat the parts they already heard, then carry on helping. For example: 'And just so you know, I'm the AI assistant for [business], and calls may be recorded.'",
 ];
 
 function assertHasRule(prompt, where) {
   for (const line of RULE_LINES) {
     assert.ok(prompt.includes(line), `${where} is missing: ${line.slice(0, 70)}…`);
   }
+  // The cut-off greeting bullet must still get the AI disclosure and the
+  // recording notice across, and the old "just ask how you can help" is gone.
+  const greetingLine = prompt.split('\n').find((l) => l.includes('If your greeting was cut off'));
+  assert.ok(greetingLine, `${where} has no cut-off greeting rule`);
+  assert.match(greetingLine, /you're an AI assistant/, `${where}: greeting rule must mention the AI disclosure`);
+  assert.match(greetingLine, /calls may be recorded/, `${where}: greeting rule must mention the recording notice`);
+  assert.ok(!prompt.includes("don't repeat the whole greeting. Just ask how you can help"), `${where} still has the old greeting rule`);
   // The old filler bullet ("…and finish your point") must be gone.
   assert.ok(!prompt.includes("and finish your point. Don't start your whole message again"), `${where} still has the old filler rule`);
 }
