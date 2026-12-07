@@ -87,6 +87,7 @@
         <div class="voice-demo-unavailable" id="voiceDemoUnavailable">
           Voice demo is being set up — try the text chat below in the meantime.
         </div>
+        <p class="voice-demo-error" id="voiceDemoError" role="alert"></p>
       </div>
 
        <div class="demo-personalize" id="demoPersonalize">
@@ -494,12 +495,27 @@ async function sendMessage() {
     const res = await fetch('/api/chat', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ messages: history, companyName: demoCompanyName, trade: demoTrade })
+      body: JSON.stringify({
+        messages: history,
+        companyName: demoCompanyName,
+        trade: demoTrade,
+        // The greeting bubble shown before the visitor typed, so the AI doesn't greet twice.
+        greeting: history[0] && history[0].role === 'assistant' ? history[0].content : '',
+      })
     });
-    const data = await res.json();
+    const data = await res.json().catch(() => ({}));
     placeholder.remove();
-    addBubble('ai', data.text || 'Sorry, something went wrong.');
-    history.push({ role: 'assistant', content: data.text || '' });
+    if (!res.ok || !data.text) {
+      // Drop the message that didn't get a reply, so a retry starts clean.
+      history.pop();
+      let friendly = 'Sorry, the demo couldn\'t reply just now. Please try again in a moment.';
+      if (res.status === 429) friendly = data.text || data.error || "You've sent a lot of messages to the demo in a short time. Please try again in a few minutes.";
+      else if (res.status === 400) friendly = data.error || "Sorry, I couldn't read that message. Please try typing it again.";
+      addBubble('ai', friendly);
+      return;
+    }
+    addBubble('ai', data.text);
+    history.push({ role: 'assistant', content: data.text });
     if (data.demoMode) demoModeBanner.style.display = 'block';
   } catch (err) {
     placeholder.remove();
@@ -660,13 +676,16 @@ if (calcCardEl && !prefersReducedMotion && 'IntersectionObserver' in window) {
 // needed. Uses Retell's newer public-key web-call flow (RetellClient from
 // retell-client-js-sdk 3.x), loaded straight from a CDN since this project
 // has no frontend build step. The agent_id and public key both come from
-// /api/demo/voice-agent -- server.js creates the demo agent once (lazily,
-// the first time anyone tries this) and caches it, so this never creates a
-// new one per visitor. If RETELL_PUBLIC_KEY isn't set up on the server yet,
-// that route returns demoMode:true and this just shows a friendly fallback
-// message instead of a dead button.
+// /api/demo/voice-agent -- server.js keeps one demo agent per demo business
+// (created the first time anyone tries it, refreshed when it's out of date),
+// so this never creates a new one per visitor. If RETELL_PUBLIC_KEY isn't set up on the server yet,
+// that route returns demoMode:true and this shows the "being set up"
+// message straight away instead of a dead button.
 import { RetellClient } from 'https://cdn.jsdelivr.net/npm/retell-client-js-sdk@3.0.1/+esm';
 
+// Which demo business this page's voice agent plays (same as its text demo).
+const VOICE_DEMO_PERSONA = 'main';
+const VOICE_DEMO_START_ERROR = "Couldn't start the voice demo — please allow microphone access and try again, or use the text chat below.";
 
 const voiceDemoBtn = document.getElementById('voiceDemoBtn');
 const voiceDemoIdle = document.getElementById('voiceDemoIdle');
@@ -675,15 +694,32 @@ const voiceDemoStatus = document.getElementById('voiceDemoStatus');
 const voiceDemoMuteBtn = document.getElementById('voiceDemoMuteBtn');
 const voiceDemoEndBtn = document.getElementById('voiceDemoEndBtn');
 const voiceDemoUnavailable = document.getElementById('voiceDemoUnavailable');
+const voiceDemoError = document.getElementById('voiceDemoError');
 
+let voiceConfig = null;      // { agentId, publicKey, agentVersion? } once loaded
+let voiceConfigError = null; // message to show if loading it failed
+let voiceConfigLoading = false;
+let waitingForConfig = false; // tapped before the config arrived
 let retellClient = null;
 let activeCall = null;
+let callWentLive = false;
 let isMuted = false;
 
 function showUnavailable() {
   voiceDemoIdle.style.display = 'none';
   voiceDemoControls.style.display = 'none';
+  voiceDemoError.style.display = 'none';
   voiceDemoUnavailable.style.display = 'block';
+}
+
+function showVoiceError(message) {
+  voiceDemoError.textContent = message;
+  voiceDemoError.style.display = 'block';
+}
+
+function clearVoiceError() {
+  voiceDemoError.textContent = '';
+  voiceDemoError.style.display = 'none';
 }
 
 function resetToIdle() {
@@ -696,52 +732,109 @@ function resetToIdle() {
   activeCall = null;
 }
 
-async function startVoiceDemo() {
-  voiceDemoBtn.disabled = true;
-  voiceDemoBtn.textContent = 'Connecting…';
-
-  let data;
+// Fetch the agent config once, when the page loads, so the click handler
+// can start the call straight away. iPhone Safari only lets a page use the
+// mic and play sound when that starts directly from the tap -- an await
+// before it (like fetching this on click) loses that.
+async function loadVoiceConfig() {
+  if (voiceConfigLoading) return;
+  voiceConfigLoading = true;
+  voiceConfigError = null;
   try {
-    const res = await fetch('/api/demo/voice-agent', { method: 'POST' });
-    data = await res.json();
+    const res = await fetch('/api/demo/voice-agent', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ persona: VOICE_DEMO_PERSONA }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (res.ok && data.demoMode) {
+      return showUnavailable();
+    }
+    if (res.ok && data.agentId && data.publicKey) {
+      voiceConfig = data;
+      retellClient = new RetellClient({ key: data.publicKey });
+    } else {
+      voiceConfigError = (res.status === 429 && data.error) || VOICE_DEMO_START_ERROR;
+    }
   } catch (err) {
     console.error('Voice demo: failed to reach server:', err);
-    return showUnavailable();
+    voiceConfigError = VOICE_DEMO_START_ERROR;
+  } finally {
+    voiceConfigLoading = false;
+  }
+  if (waitingForConfig) {
+    waitingForConfig = false;
+    resetToIdle();
+    if (voiceConfig) {
+      // A new tap is needed to start the call (see above).
+      voiceDemoBtn.textContent = '🎤 Ready — tap to talk';
+    } else {
+      showVoiceError(voiceConfigError);
+    }
+  }
+}
+
+// No await anywhere in here before createWebCall/startAudioPlayback.
+function startVoiceDemo() {
+  clearVoiceError();
+  if (activeCall) return;
+
+  if (!voiceConfig) {
+    if (voiceConfigError && !voiceConfigLoading) {
+      showVoiceError(voiceConfigError);
+      loadVoiceConfig(); // try again in the background for the next tap
+      return;
+    }
+    waitingForConfig = true;
+    voiceDemoBtn.disabled = true;
+    voiceDemoBtn.textContent = 'Getting ready…';
+    return;
   }
 
-  if (!data || data.demoMode || !data.agentId || !data.publicKey) {
-    return showUnavailable();
-  }
+  voiceDemoBtn.disabled = true;
+  voiceDemoBtn.textContent = 'Connecting…';
+  callWentLive = false;
+
+  const callFailed = (err) => {
+    console.error('Voice demo: call error (mic permission or connection issue):', err);
+    if (activeCall) {
+      try { Promise.resolve(activeCall.end()).catch(() => {}); } catch (e) { /* already ended */ }
+    }
+    resetToIdle();
+    if (!callWentLive) showVoiceError(VOICE_DEMO_START_ERROR);
+  };
+  // A call that ends before it ever went live didn't start properly.
+  const callEnded = () => {
+    resetToIdle();
+    if (!callWentLive) showVoiceError(VOICE_DEMO_START_ERROR);
+  };
 
   try {
-    if (!retellClient) {
-      retellClient = new RetellClient({ key: data.publicKey });
-    }
-
-    activeCall = retellClient.createWebCall({
-      agent_id: data.agentId,
+    const options = {
+      agent_id: voiceConfig.agentId,
       hooks: {
         onStatus: (status) => {
           if (status === 'live') {
+            callWentLive = true;
             voiceDemoIdle.style.display = 'none';
             voiceDemoControls.style.display = 'flex';
             voiceDemoStatus.textContent = '🔴 Live — say hello!';
-          } else if (status === 'connecting') {
-            voiceDemoStatus.textContent = 'Connecting…';
+          } else if (status === 'ended') {
+            callEnded();
           }
         },
-        onEnd: () => resetToIdle(),
-        onError: (err) => {
-          console.error('Voice demo call error:', err);
-          resetToIdle();
-        },
+        onEnd: callEnded,
+        onError: callFailed,
       },
-    });
-
-    await activeCall.ready;
+    };
+    if (Number.isInteger(voiceConfig.agentVersion)) options.agent_version = voiceConfig.agentVersion;
+    activeCall = retellClient.createWebCall(options);
+    // Unlock audio playback while we're still inside the tap (iPhone Safari).
+    if (typeof activeCall.startAudioPlayback === 'function') {
+      activeCall.startAudioPlayback().catch((err) => console.warn('Voice demo: audio playback not started yet:', err));
+    }
   } catch (err) {
-    console.error('Voice demo: could not start call (mic permission or connection issue):', err);
-    resetToIdle();
+    callFailed(err);
   }
 }
 
@@ -760,11 +853,14 @@ voiceDemoMuteBtn.addEventListener('click', () => {
 });
 
 voiceDemoEndBtn.addEventListener('click', async () => {
-  if (activeCall) {
-    try { await activeCall.end(); } catch (err) { /* already ending/ended */ }
-  }
+  const call = activeCall;
   resetToIdle();
+  if (call) {
+    try { await call.end(); } catch (err) { /* already ending/ended */ }
+  }
 });
+
+loadVoiceConfig();
 </script>
 <style>@media (max-width:520px){#cookieBanner{bottom:84px !important;}}</style>
 <div id="cookieBanner" style="display:none; position:fixed; left:16px; right:16px; bottom:16px; z-index:9999; background:#15181d; border:1px solid #262b32; border-radius:12px; padding:16px 18px; color:#efe9dd; font-family:system-ui,sans-serif; font-size:13.5px; max-width:480px; margin:0 auto; box-shadow:0 8px 24px rgba(0,0,0,0.4);">
