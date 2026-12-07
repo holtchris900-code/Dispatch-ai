@@ -12,7 +12,7 @@ const crypto = require('crypto');
 const db = require('./lib/db');
 const { callClaude } = require('./lib/claude');
 const { buildScriptGenerationPrompt, DEMO_SYSTEM_PROMPT, buildPersonalizedDemoPrompt } = require('./lib/scriptPrompt');
-const { demoPromptFor } = require('./lib/demoPrompts');
+const { demoPromptFor, demoPersonaFor, DEMO_PROMPTS, DEMO_COMPANY_NAMES } = require('./lib/demoPrompts');
 const { HELP_CHAT_SYSTEM_PROMPT } = require('./lib/helpChatPrompt');
 const { isWithinBusinessHours } = require('./lib/businessHours');
 const { buildWidgetChatSystemPrompt } = require('./lib/widgetChatPrompt');
@@ -1815,6 +1815,77 @@ const { cleanMessages } = require('./lib/supportChat');
 const widgetChatIpLimit = createLimiter({ windowMs: 10 * 60 * 1000, max: 40 });
 const widgetChatConversationLimit = createLimiter({ windowMs: 60 * 60 * 1000, max: 60 });
 const demoChatIpLimit = createLimiter({ windowMs: 10 * 60 * 1000, max: 30 });
+// Each demo page asks for its voice-agent config once when it loads, so this
+// allows a visitor to browse a good few pages; it mainly stops a script
+// hammering the route.
+const demoVoiceIpLimit = createLimiter({ windowMs: 10 * 60 * 1000, max: 20 });
+
+// --- Live voice demo agents (see /api/demo/voice-agent) ---------------------
+// Short calls only, so the public demo can't run up long (paid) calls.
+const DEMO_VOICE_MAX_CALL_MS = 3 * 60 * 1000;
+const demoVoiceAgentSettings = () => ({ max_call_duration_ms: DEMO_VOICE_MAX_CALL_MS });
+const demoPromptHash = (persona) =>
+  crypto.createHash('sha256').update(DEMO_PROMPTS[persona]).digest('hex').slice(0, 16);
+// One create/refresh at a time per persona, so two visitors arriving
+// together don't make two agents.
+const demoVoiceAgentInFlight = new Map();
+
+function getDemoVoiceAgent(persona) {
+  if (demoVoiceAgentInFlight.has(persona)) return demoVoiceAgentInFlight.get(persona);
+  const job = ensureDemoVoiceAgent(persona).finally(() => demoVoiceAgentInFlight.delete(persona));
+  demoVoiceAgentInFlight.set(persona, job);
+  return job;
+}
+
+async function ensureDemoVoiceAgent(persona) {
+  const script = DEMO_PROMPTS[persona];
+  const companyName = `${DEMO_COMPANY_NAMES[persona]} (live voice demo)`;
+  const promptHash = demoPromptHash(persona);
+  const cached = db.getDemoAgents()[persona];
+
+  if (cached && cached.agentId) {
+    if (cached.toolsVersion === PHONE_AGENT_TOOLS_VERSION && cached.promptHash === promptHash) {
+      return cached;
+    }
+    // Out of date: refresh its prompt, voice and max call length. If that
+    // fails, keep using the old agent (better than no demo) and leave the
+    // stored version alone so the next visitor tries again.
+    try {
+      const updated = await updatePhoneAgentTools({
+        llmId: cached.llmId,
+        agentId: cached.agentId,
+        companyName,
+        script,
+        agentSettings: demoVoiceAgentSettings(),
+      });
+      if (!updated || !updated.updated) return cached;
+      return db.saveDemoAgentFor(persona, {
+        ...cached,
+        toolsVersion: PHONE_AGENT_TOOLS_VERSION,
+        promptHash,
+        agentVersion: Number.isInteger(updated.publishedVersion) ? updated.publishedVersion : cached.agentVersion,
+        refreshedAt: new Date().toISOString(),
+      });
+    } catch (err) {
+      console.error(`Voice demo: couldn't refresh the ${persona} agent, using it as it is:`, err);
+      return cached;
+    }
+  }
+
+  const created = await createPhoneAgent({
+    companyName,
+    script,
+    agentSettings: demoVoiceAgentSettings(),
+  });
+  if (created.demoMode) return null;
+  return db.saveDemoAgentFor(persona, {
+    llmId: created.llmId,
+    agentId: created.agentId,
+    toolsVersion: PHONE_AGENT_TOOLS_VERSION,
+    promptHash,
+    createdAt: new Date().toISOString(),
+  });
+}
 
 function readBody(req) {
   return new Promise((resolve, reject) => {
@@ -2299,52 +2370,65 @@ const server = http.createServer(async (req, res) => {
         companyName.trim()
           ? buildPersonalizedDemoPrompt(companyName.trim(), trade.trim())
                     : demoPromptFor(req.headers.referer);
-      const result = await callClaude({ system, messages });
+      // The page shows a greeting bubble before the visitor types, but
+      // cleanMessages drops that opening assistant message (the AI API needs
+      // the conversation to start with the visitor). So tell the AI what it
+      // already said, or it greets them all over again.
+      const pageGreeting = typeof body.greeting === 'string'
+        ? body.greeting.replace(/\s+/g, ' ').trim().slice(0, 300)
+        : '';
+      const greeting = pageGreeting || 'a short hello saying you are the AI assistant and asking how you can help';
+      const greetingNote = `\n\nYou have already greeted the visitor with: "${greeting.replace(/"/g, "'")}". Don't greet them again -- carry straight on with the conversation.`;
+      const result = await callClaude({ system: system + greetingNote, messages });
       return sendJson(res, 200, result);
     }
 
-    // --- Live voice demo: browser "talk to it live" button on the landing --
-    // page. Creates ONE persistent Retell agent for the same fixed demo
-    // persona as the text-chat demo above (DEMO_SYSTEM_PROMPT -- "Summit Air
-    // & Plumbing"), the very first time anyone tries the voice demo, then
-    // reuses that same agent forever -- cached via db.getDemoAgent /
-    // db.saveDemoAgent, same simple-JSON-file pattern as everything else in
-    // this app. No booking tools or webhook are attached (there's no real
-    // business or calendar behind this demo), and no phone number is bought
-    // -- the browser talks to this agent entirely over WebRTC using Retell's
-    // public-key web-call flow (see public/index.html), so this route only
-    // ever hands back an agent_id and the public key, never a secret.
+    // --- Live voice demo: the "Talk to it live" button on the homepage and
+    // the trade/city pages. One persistent Retell agent per demo persona
+    // ('main', 'plumbers', 'electricians' -- the same businesses as the text
+    // demo, see lib/demoPrompts.js), created the first time anyone tries
+    // that page's voice demo and reused after that. Each is stored (in
+    // demoAgent.json) with the PHONE_AGENT_TOOLS_VERSION and a hash of its
+    // demo prompt; if either has changed since, the agent is refreshed once
+    // (prompt, voice, max call length) before it's handed back. No booking
+    // tools, webhook or phone number -- the browser talks to the agent over
+    // WebRTC using Retell's public-key web-call flow, so this route only
+    // ever returns an agent_id and the public key, never a secret.
     //
-    // Requires a RETELL_PUBLIC_KEY environment variable (created in Retell's
-    // dashboard under API Keys -> Public Keys, restricted to this site's own
-    // domain -- see LAUNCH_CHECKLIST.md). Until that's set, this returns
-    // { demoMode: true } and the landing page shows the text-chat demo only.
+    // Requires RETELL_PUBLIC_KEY (Retell dashboard -> API Keys -> Public
+    // Keys, restricted to this site's domain -- see LAUNCH_CHECKLIST.md).
+    // Until that's set this returns { demoMode: true } and the pages show
+    // "Voice demo is being set up".
     if (pathname === '/api/demo/voice-agent' && req.method === 'POST') {
       const publicKey = process.env.RETELL_PUBLIC_KEY;
       if (!publicKey) {
         return sendJson(res, 200, { demoMode: true });
       }
-
-      const cached = db.getDemoAgent();
-      if (cached && cached.agentId) {
-        return sendJson(res, 200, { agentId: cached.agentId, publicKey });
+      if (!demoVoiceIpLimit(clientIp(req))) {
+        return sendJson(res, 429, {
+          rateLimited: true,
+          error: "You've tried the voice demo a lot in a short time. Please try again in a few minutes, or use the text chat below.",
+        });
       }
+      const body = await readBody(req).catch(() => null);
+      const requested = body && typeof body.persona === 'string' ? body.persona : '';
+      const persona = Object.prototype.hasOwnProperty.call(DEMO_PROMPTS, requested)
+        ? requested
+        : demoPersonaFor(req.headers.referer);
 
-      const created = await createPhoneAgent({
-        companyName: 'Dispatch AI (live voice demo)',
-        script: demoPromptFor(''),
-      });
-
-      if (created.demoMode) {
+      let agent;
+      try {
+        agent = await getDemoVoiceAgent(persona);
+      } catch (err) {
+        console.error(`Voice demo: couldn't get the ${persona} agent:`, err);
+        return sendJson(res, 502, { error: "Couldn't start the voice demo just now." });
+      }
+      if (!agent) {
         return sendJson(res, 200, { demoMode: true });
       }
-
-      db.saveDemoAgent({
-        llmId: created.llmId,
-        agentId: created.agentId,
-        createdAt: new Date().toISOString(),
-      });
-      return sendJson(res, 200, { agentId: created.agentId, publicKey });
+      const reply = { agentId: agent.agentId, publicKey, persona };
+      if (Number.isInteger(agent.agentVersion)) reply.agentVersion = agent.agentVersion;
+      return sendJson(res, 200, reply);
     }
 
     // --- Help chat widget on the intake form (/onboard) -------------------
