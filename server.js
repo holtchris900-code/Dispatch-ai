@@ -1856,6 +1856,7 @@ async function ensureDemoVoiceAgent(persona) {
         llmId: cached.llmId,
         agentId: cached.agentId,
         companyName,
+        greetingCompanyName: DEMO_COMPANY_NAMES[persona],
         script,
         agentSettings: settings,
       });
@@ -1875,6 +1876,7 @@ async function ensureDemoVoiceAgent(persona) {
 
   const created = await createPhoneAgent({
     companyName,
+    greetingCompanyName: DEMO_COMPANY_NAMES[persona],
     script,
     agentSettings: settings,
   });

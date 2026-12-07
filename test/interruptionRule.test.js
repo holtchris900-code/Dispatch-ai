@@ -22,7 +22,7 @@ function lineWith(prompt, text, where) {
   return line;
 }
 
-// The first-message rule must put "AI assistant" and "may be recorded"
+// The greeting rule must put "AI assistant" and "may be recorded"
 // before the offer of a person.
 function assertGreetingDisclosesFirst(line, where) {
   assert.match(line, /AI assistant/, `${where}: greeting must say it's an AI assistant`);
@@ -73,13 +73,13 @@ test('every live demo prompt has the interruption rule', () => {
 
 test('client greeting rule says AI assistant and may be recorded first', () => {
   const prompt = buildAgentPromptAndTools({ companyName: 'Acme', script: 'Approved script.' }).generalPrompt;
-  assertGreetingDisclosesFirst(lineWith(prompt, '1. Keep your very first message SHORT', 'client prompt'), 'client prompt');
+  assertGreetingDisclosesFirst(lineWith(prompt, '1. Your greeting has ALREADY been spoken', 'client prompt'), 'client prompt');
 });
 
 test('every demo greeting rule says AI assistant and may be recorded first', () => {
   for (const [persona, prompt] of Object.entries(DEMO_PROMPTS)) {
     const where = `demo prompt "${persona}"`;
-    const line = lineWith(prompt, 'Your first message must be short', where);
+    const line = lineWith(prompt, 'Your greeting has ALREADY been spoken', where);
     assertGreetingDisclosesFirst(line, where);
     assert.match(line, /Summit/, `${where}: greeting must name the demo business`);
     assert.ok(!prompt.includes('Open by identifying yourself'), `${where} still has the old opening line`);
