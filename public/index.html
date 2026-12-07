@@ -162,6 +162,10 @@ section { padding-block: 44px; }
 .voice-demo-idle { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
 .voice-demo-btn { font-size: 13.5px; }
 .voice-demo-hint { font-size: 12px; color: var(--muted); }
+.voice-demo-note { margin: 0; font-size: 12px; color: var(--muted); }
+.voice-demo-note[hidden] { display: none; }
+/* Long names with no spaces (e.g. from a personalised demo link) must wrap, not widen the page. */
+#chatLog .bubble, #demoBadgeText, #demoPersonalizedName { overflow-wrap: anywhere; }
 .voice-demo-controls { display: none; align-items: center; gap: 12px; background: var(--surface-2); border-radius: 10px; padding: 10px 14px; }
 .voice-demo-live-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--danger); animation: pulse 1.2s infinite; }
 .voice-demo-status { font-size: 13px; flex: 1; }
@@ -320,6 +324,7 @@ footer .trade-links a { color: var(--accent); text-decoration: none; }
         <div class="voice-demo-idle" id="voiceDemoIdle">
           <button class="btn btn-primary voice-demo-btn" id="voiceDemoBtn" type="button">🎤 Talk to it live</button>
           <span class="voice-demo-hint">Tap to talk through your mic — no sign-up, no dialing.</span>
+          <p class="voice-demo-note" id="voiceDemoPersonaNote" hidden>The live voice demo uses our example business, Summit.</p>
         </div>
         <div class="voice-demo-controls" id="voiceDemoControls">
           <span class="voice-demo-live-dot"></span>
@@ -704,7 +709,7 @@ function personalizeDemo() {
 
   const greeting = `Thanks for calling ${name}, this is your AI assistant — how can I help today?`;
   history = [{ role: 'assistant', content: greeting }];
-  chatLog.innerHTML = '';
+  chatLog.replaceChildren();
   addBubble('ai', greeting);
   demoModeBanner.style.display = 'none';
 
@@ -712,6 +717,9 @@ function personalizeDemo() {
   demoPersonalize.style.display = 'none';
   demoPersonalizedNote.style.display = 'block';
   demoPersonalizedName.textContent = name;
+  // The voice demo stays as the example business, so say so.
+  const voiceNote = document.getElementById('voiceDemoPersonaNote');
+  if (voiceNote) voiceNote.hidden = false;
 }
 
 personalizeBtn.addEventListener('click', personalizeDemo);
@@ -721,6 +729,23 @@ changeDemoLink.addEventListener('click', () => {
   demoPersonalizedNote.style.display = 'none';
   demoCompanyInput.focus();
 });
+
+// Personalised demo links, e.g. /plumbers?business=Smith%20Heating%20Ltd&trade=Plumbing
+// fills in "Try it as my business" and runs it, so the chat greets as that
+// business. The name only ever goes in through .value and .textContent.
+(function personalizeFromLink() {
+  let params;
+  try { params = new URLSearchParams(window.location.search); } catch (e) { return; }
+  const business = (params.get('business') || '').trim().slice(0, 60).trim();
+  if (!business) return;
+  demoCompanyInput.value = business;
+  const trade = (params.get('trade') || '').trim().toLowerCase();
+  if (trade) {
+    const match = Array.from(demoTradeInput.options).find((o) => o.value && o.value.toLowerCase() === trade);
+    if (match) demoTradeInput.value = match.value;
+  }
+  personalizeDemo();
+})();
 
 async function sendMessage() {
   const text = chatInput.value.trim();

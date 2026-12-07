@@ -307,6 +307,10 @@ legend { font-weight: 600; font-size: 15px; padding: 0 6px; color: var(--ink); }
 .voice-demo-idle { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .voice-demo-btn { padding: 11px 20px; font-size: 14px; }
 .voice-demo-hint { font-size: 12.5px; color: var(--ink-soft); }
+.voice-demo-note { margin: 0; font-size: 12px; color: var(--ink-soft); }
+.voice-demo-note[hidden] { display: none; }
+/* Long names with no spaces (e.g. from a personalised demo link) must wrap, not widen the page. */
+#chatLog .bubble, #demoBadgeText, #demoPersonalizedName { overflow-wrap: anywhere; }
 .voice-demo-controls {
   display: none; align-items: center; gap: 10px; flex-wrap: wrap;
   background: var(--paper); border: 1px solid var(--accent-line); border-radius: var(--radius-md);
