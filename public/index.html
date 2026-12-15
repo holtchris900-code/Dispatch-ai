@@ -81,6 +81,15 @@ header {
 nav { display: flex; gap: 26px; align-items: center; }
 nav a { font-size: 13.5px; color: var(--muted); text-decoration: none; }
 nav a:hover { color: var(--fg); }
+nav a.nav-cta { color: #1a1104; background: var(--accent); padding: 8px 14px; border-radius: 9px; font-weight: 600; }
+nav a.nav-cta:hover { filter: brightness(1.08); color: #1a1104; }
+a.btn { display: inline-block; text-decoration: none; }
+@media (max-width: 600px) { nav a.nav-hide-sm { display: none; } nav { gap: 16px; } }
+.demo-prompts { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; }
+.demo-prompts[hidden] { display: none; }
+.demo-prompts-label { font-size: 12px; color: var(--muted); width: 100%; }
+.demo-prompt { background: transparent; color: var(--fg); border: 1px solid var(--surface-line); border-radius: 999px; padding: 6px 12px; font-size: 12.5px; font-family: inherit; cursor: pointer; }
+.demo-prompt:hover { border-color: var(--accent); }
 
 .hero { overflow-x: clip; }
 .hero {
@@ -100,12 +109,12 @@ nav a:hover { color: var(--fg); }
 .stat span { font-size: 12px; color: var(--muted); }
 
 /* the lit window */
-.signin-card {
+.example-call {
   position: relative; background: var(--surface); border: 1px solid var(--surface-line);
   border-radius: 18px; padding: 30px 26px; isolation: isolate;
   animation: fadeUp 0.7s ease 0.1s both;
 }
-.signin-card::before {
+.example-call::before {
   content: ""; position: absolute; inset: -35% -35% auto -35%; height: 200px;
   background: radial-gradient(closest-side, var(--accent-soft), transparent 70%);
   z-index: -1; animation: glow 6s ease-in-out infinite;
@@ -114,13 +123,18 @@ nav a:hover { color: var(--fg); }
 @keyframes fadeUp { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: translateY(0); } }
 .hero > .hero-copy { animation: fadeUp 0.7s ease both; }
 @media (prefers-reduced-motion: reduce) {
-  .signin-card, .hero > .hero-copy { animation: none; }
-  .signin-card::before { animation: none; }
+  .example-call, .hero > .hero-copy { animation: none; }
+  .example-call::before { animation: none; }
 }
 
-.signin-kicker { font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--accent); margin-bottom: 8px; }
-.signin-card h2 { font-size: 21px; margin-bottom: 6px; }
-.signin-card > p { font-size: 13px; margin-bottom: 18px; }
+.example-kicker { font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--accent); margin-bottom: 8px; }
+.example-call h2 { font-size: 21px; margin-bottom: 14px; }
+.example-line { display: grid; grid-template-columns: 72px 1fr; gap: 10px; margin-bottom: 12px; }
+.example-who { font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); padding-top: 3px; }
+.example-line p { font-size: 14px; color: var(--fg); }
+.example-foot { margin-top: 16px; padding-top: 14px; border-top: 1px dashed var(--surface-line); }
+.example-foot .example-who { display: block; color: var(--accent); margin-bottom: 6px; }
+.example-foot p { font-size: 13px; }
 .field-row { display: flex; flex-direction: column; gap: 10px; }
 input[type="email"], input[type="text"] {
   background: var(--bg); color: var(--fg); border: 1px solid var(--surface-line); border-radius: 9px;
@@ -134,12 +148,6 @@ input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
 .btn-secondary { background: transparent; color: var(--fg); border: 1px solid var(--surface-line); }
 .btn-secondary:hover { border-color: var(--accent); }
 .btn-block { width: 100%; display: block; text-align: center; }
-.signin-status { font-size: 12.5px; margin-top: 10px; min-height: 16px; }
-.signin-status.ok { color: var(--ok); }
-.signin-status.err { color: var(--danger); }
-.signin-status a { color: var(--accent); font-weight: 600; }
-.signin-foot { margin-top: 18px; padding-top: 16px; border-top: 1px dashed var(--surface-line); font-size: 12.5px; }
-.signin-foot a { color: var(--accent); text-decoration: none; border-bottom: 1px solid var(--accent-dim); }
 
 section { padding-block: 44px; }
 .section-head { max-width: 52ch; margin-bottom: 30px; }
@@ -259,6 +267,7 @@ input[type="range"] { width: 100%; accent-color: var(--accent); }
 .faq-item summary::after { content: "+"; color: var(--accent); font-family: "Fraunces", serif; font-size: 18px; flex-shrink: 0; }
 .faq-item[open] summary::after { content: "–"; }
 .faq-item p { font-size: 13.5px; padding-bottom: 16px; }
+.faq-item p a { color: var(--accent); }
 
 .cta-banner { text-align: center; background: linear-gradient(180deg, var(--surface), var(--bg)); border: 1px solid var(--surface-line); border-radius: 20px; padding: 46px 24px; }
 .cta-banner h2 { font-size: clamp(24px, 3.4vw, 32px); margin-bottom: 10px; }
@@ -269,15 +278,151 @@ footer p { font-size: 12.5px; }
 footer .trade-links { margin-top: 8px; font-size: 12px; }
 footer .trade-links a { color: var(--accent); text-decoration: none; }
 </style>
+<script type="application/ld+json" id="faq-jsonld">{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "What if it doesn't know the answer to something?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "It's built to say a team member will follow up rather than guess or make something up — the same rule that applies to your real script. A true emergency can also be routed straight to whoever you're already on-call to for it."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "What happens if we go over our plan's minutes?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Nothing changes for the customer on the phone — calls and chats are never cut off or slowed down. Extra minutes beyond your plan are simply billed automatically at 25p/minute and added to your next invoice."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Will it sound robotic, or will customers know it's AI?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "It always says it's an AI assistant right in the greeting. It's our rule, and it's never switched off. Beyond that, you write and approve every word it says before it ever talks to a real customer, so the tone is yours, not a generic script. Hear it yourself: tap ‘Talk to it live’ above."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "What happens to our current phone number?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Your AI agent gets its own UK number. UK rules mean our phone provider checks who each business number belongs to. From your account you send a photo of your passport or driving licence, your business address, and a link to your business online (a website, Facebook page or Checkatrade profile is fine; if you have none of these, email hello@dispatchai.uk). It's usually approved within a working day or two. Then you simply forward your existing number to it, so customers keep calling the number they already know. If you'd like the AI to put callers through to the same mobile, set it to forward only when you don't answer (we show you how)."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Can we cancel or switch back easily?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Yes — cancel any time from your own self-service account, no phone call or long-term contract required. Cancel during your 14-day free trial and you're never charged at all; cancel after that and billing stops immediately, with access until the end of what you already paid for."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "What if I'm not happy after my trial?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Not happy? Ask for a refund within 30 days of your first payment and we'll refund that payment in full, no questions. It's a button in your account. After that, cancelling any time simply stops future billing."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Can we review what it will say before it goes live?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Always. Every script is drafted from your own answers, and you read, edit, and approve it before it's ever used on a real call or chat — the same review applies any time you edit it yourself later."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "What actually happens when the AI spots something urgent?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "The moment it recognises a true emergency — based on your own definition from your intake form — it alerts you immediately with an automated call to your on-call number that reads out the details (or a text, if the call doesn't connect), plus an email to your account address. If you haven't given an on-call number, you still get the email. It's never just logged for you to find later, and the caller is told it's been flagged as urgent."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "What if my business is seasonal?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "There's no penalty for pausing. Cancel any time, with no contract and no setup fee to redo, and come back whenever your season picks back up — most seasonal businesses simply resubscribe each year rather than paying through a quiet season."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "What if something goes wrong at 2am?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "If a caller asks something the AI can't answer, it takes their details, says someone will get back to them and logs the job for you. A real emergency still gets through to you straight away with an automated call to your on-call number. If our AI service itself ever couldn't pick up, the call wouldn't connect — there's no voicemail behind it — so it's worth knowing you can turn forwarding off any time by dialling ##002# from a mobile, and calls go back to ringing your own phone."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Already use an answering service?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "You can run both. Keep your answering service for the hours it covers and forward only out-of-hours calls to Dispatch AI: switch forwarding on when you finish for the day and off again in the morning (we show you the codes), or set a schedule in your phone system if it has one."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Will my customers mind talking to an AI?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "It says it's an AI assistant in its very first sentence, and callers can ask for a person any time. Real emergencies still reach you straight away, with a call to your mobile."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "What counts as an emergency?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "You decide, on the sign-up form — for example a burst pipe, no heating in freezing weather, or exposed wiring. Gas smells and carbon monoxide always get safety advice first."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Does it work with my landline or mobile?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Yes. You forward your existing number from your UK landline or mobile — the standard codes work on the main mobile networks and most landlines, including BT — and we show you the codes after sign-up."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Where is my customers' data kept?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "It's handled under UK GDPR and never sold, and some of the specialist providers we use are based outside the UK (for example in the United States), covered by safeguards such as standard contractual clauses — see our privacy policy for the full list."
+      }
+    }
+  ]
+}</script>
+<script type="application/ld+json" id="org-jsonld">{
+  "@context": "https://schema.org",
+  "@type": "Organization",
+  "name": "Dispatch AI",
+  "url": "https://www.dispatchai.uk",
+  "email": "hello@dispatchai.uk",
+  "logo": "https://www.dispatchai.uk/logo.png"
+}</script>
 </head>
 <body>
 <div class="wrap">
   <header>
     <a class="logo" href="/">Dispatch<em>AI</em></a>
     <nav>
-      <a href="#how">How it works</a>
-      <a href="#demo">Live demo</a>
-      <a href="#pricing">Pricing</a>
+      <a class="nav-hide-sm" href="#how">How it works</a>
+      <a class="nav-hide-sm" href="#demo">Live demo</a>
+      <a class="nav-hide-sm" href="#pricing">Pricing</a>
+      <a href="/client-login">Log in</a>
+      <a class="nav-cta" href="/onboard">Start free trial</a>
     </nav>
   </header>
 
@@ -287,6 +432,7 @@ footer .trade-links a { color: var(--accent); text-decoration: none; }
       <h1>Never lose an emergency call to <span class="accent">voicemail</span>.</h1>
       <p class="sub">Burst pipe at 2am? Dispatch answers, rings your mobile with the details, and puts the caller through if you want. It knows a gas leak from a boiler service, and books routine jobs into your diary (Starter and Growth) while you work.</p>
       <div class="hero-links">
+        <a class="btn btn-primary" href="/onboard">Start your 14-day free trial</a>
         <a class="text-link" href="#how">See how it works</a>
         <a class="text-link" href="#demo">Try the live demo</a>
         <a class="text-link" href="#pricing">View pricing</a>
@@ -298,17 +444,13 @@ footer .trade-links a { color: var(--accent); text-decoration: none; }
       </div>
     </div>
 
-    <div class="signin-card">
-      <div class="signin-kicker">Already a customer</div>
-      <h2>Straight to your jobs.</h2>
-      <p>Enter the email on your account and we'll send a one-tap sign-in link — no password to remember.</p>
-      <form class="field-row" id="signinForm">
-        <input type="email" id="signinEmail" placeholder="you@yourbusiness.co.uk" required>
-        <button class="btn btn-primary" id="signinBtn" type="submit">Email me a sign-in link</button>
-      </form>
-      <div class="signin-status" id="signinStatus"></div>
-      <div class="signin-foot">New to Dispatch AI? <a href="/onboard">Start a 14-day free trial</a></div>
-    </div>
+    <aside class="example-call" aria-label="Example call">
+      <div class="example-kicker">Example call</div>
+      <h2>Emergency at 2am</h2>
+      <div class="example-line"><span class="example-who">Caller</span><p>“Water's pouring through my kitchen ceiling.”</p></div>
+      <div class="example-line"><span class="example-who">Dispatch</span><p>“Turn off the water at your stop tap, usually under the kitchen sink. I'm alerting the engineer now.”</p></div>
+      <div class="example-foot"><span class="example-who">What you get</span><p>An automated call to your mobile reading out the caller's name, number and the problem (a text if the call doesn't connect), plus an email. The caller can ask to be put through to you.</p></div>
+    </aside>
   </section>
 
   <section id="demo">
@@ -361,6 +503,12 @@ footer .trade-links a { color: var(--accent); text-decoration: none; }
       <div class="chat-input-row">
         <input id="chatInput" type="text" placeholder="Type a message, e.g. 'My boiler has stopped working'" />
         <button class="btn btn-primary" id="sendBtn">Send</button>
+      </div>
+      <div class="demo-prompts" id="demoPrompts">
+        <span class="demo-prompts-label">Try an emergency:</span>
+        <button type="button" class="demo-prompt" data-text="There's water pouring through my ceiling">Burst pipe</button>
+        <button type="button" class="demo-prompt" data-text="I can smell gas in my kitchen">I can smell gas</button>
+        <button type="button" class="demo-prompt" data-text="My boiler's stopped and my mum's 85, the house is freezing">No heating</button>
       </div>
       <div class="demo-mode-banner" id="demoModeBanner">
         The demo is resting for a moment. Please try again in a few minutes, or have a look at the pricing below.
@@ -487,7 +635,7 @@ footer .trade-links a { color: var(--accent); text-decoration: none; }
       <h2>Built for one-location home service businesses</h2>
       <p>No enterprise sales calls, no seat minimums. Billed monthly in GBP, cancel anytime.</p>
     </div>
-    <p class="price-anchor">Every plan includes a monthly allowance of call minutes, and extra minutes are just 25p — calls are never cut off. A part-time receptionist typically costs £1,500+/month; Dispatch AI starts at £49/month for round-the-clock cover.</p>
+    <p class="price-anchor">Every plan includes a monthly allowance of call minutes, and extra minutes are just 25p — calls are never cut off. A part-time receptionist costs well over £1,000 a month; Dispatch AI starts at £49/month for round-the-clock cover.</p>
     <p class="price-anchor"><b>Emergency handling is included on every plan, including Solo.</b></p>
     <p class="trial-note">Every plan starts with a <b style="color:var(--fg);">14-day free trial</b> — you're not charged until it ends, and you can cancel any time before that with nothing owed.</p>
     <div class="billing-toggle" id="billingToggle" style="display:none;">
@@ -577,7 +725,7 @@ footer .trade-links a { color: var(--accent); text-decoration: none; }
       </details>
       <details class="faq-item">
         <summary>Will it sound robotic, or will customers know it's AI?</summary>
-        <p>It always says it's an AI assistant right in the greeting. It's our rule, and it's never switched off. Beyond that, you write and approve every word it says before it ever talks to a real customer, so the tone is yours, not a generic script.</p>
+        <p>It always says it's an AI assistant right in the greeting. It's our rule, and it's never switched off. Beyond that, you write and approve every word it says before it ever talks to a real customer, so the tone is yours, not a generic script. Hear it yourself: tap ‘Talk to it live’ above.</p>
       </details>
       <details class="faq-item">
         <summary>What happens to our current phone number?</summary>
@@ -611,6 +759,22 @@ footer .trade-links a { color: var(--accent); text-decoration: none; }
         <summary>Already use an answering service?</summary>
         <p>You can run both. Keep your answering service for the hours it covers and forward only out-of-hours calls to Dispatch AI: switch forwarding on when you finish for the day and off again in the morning (we show you the codes), or set a schedule in your phone system if it has one.</p>
       </details>
+      <details class="faq-item">
+        <summary>Will my customers mind talking to an AI?</summary>
+        <p>It says it's an AI assistant in its very first sentence, and callers can ask for a person any time. Real emergencies still reach you straight away, with a call to your mobile.</p>
+      </details>
+      <details class="faq-item">
+        <summary>What counts as an emergency?</summary>
+        <p>You decide, on the sign-up form — for example a burst pipe, no heating in freezing weather, or exposed wiring. Gas smells and carbon monoxide always get safety advice first.</p>
+      </details>
+      <details class="faq-item">
+        <summary>Does it work with my landline or mobile?</summary>
+        <p>Yes. You forward your existing number from your UK landline or mobile — the standard codes work on the main mobile networks and most landlines, including BT — and we show you the codes after sign-up.</p>
+      </details>
+      <details class="faq-item">
+        <summary>Where is my customers' data kept?</summary>
+        <p>It's handled under UK GDPR and never sold, and some of the specialist providers we use are based outside the UK (for example in the United States), covered by safeguards such as standard contractual clauses — see our <a href="/privacy">privacy policy</a> for the full list.</p>
+      </details>
     </div>
   </section>
 
@@ -631,44 +795,6 @@ footer .trade-links a { color: var(--accent); text-decoration: none; }
 </div>
 
 <script>
-// --- Sign-in (replaces the standalone /client-login page as the main entry
-// point) -- calls the exact same backend route and reads the exact same
-// response shape as public/client-login.html always has, just themed to
-// match this page and shown as the hero's main call to action instead of a
-// separate page.
-const signinForm = document.getElementById('signinForm');
-const signinBtn = document.getElementById('signinBtn');
-const signinStatus = document.getElementById('signinStatus');
-signinForm.addEventListener('submit', async (e) => {
-  e.preventDefault();
-  const email = document.getElementById('signinEmail').value.trim();
-  if (!email) return;
-  signinBtn.disabled = true;
-  signinBtn.textContent = 'Sending…';
-  signinStatus.className = 'signin-status';
-  signinStatus.textContent = '';
-  try {
-    const res = await fetch('/api/client-portal/request-login', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ email: email }),
-    });
-    const data = await res.json();
-    if (data.demoMode) {
-      signinStatus.className = 'signin-status ok';
-      signinStatus.innerHTML = (data.message || 'Demo mode:') + ' <a href="' + data.loginUrl + '">Use this link now →</a>';
-    } else {
-      signinStatus.className = 'signin-status ok';
-      signinStatus.textContent = "If that email is on a Dispatch AI account, a sign-in link is on its way — check your inbox.";
-    }
-  } catch (err) {
-    signinStatus.className = 'signin-status err';
-    signinStatus.textContent = 'Something went wrong. Try again in a moment.';
-  } finally {
-    signinBtn.disabled = false;
-    signinBtn.textContent = 'Email me a sign-in link';
-  }
-});
 
 // --- Live chat demo (unchanged logic from the previous homepage) ----------
 const chatLog = document.getElementById('chatLog');
@@ -754,6 +880,7 @@ async function sendMessage() {
   chatInput.value = '';
   addBubble('user', text);
   history.push({ role: 'user', content: text });
+  hideDemoPrompts();
 
   addBubble('ai', '…');
   const placeholder = chatLog.lastElementChild;
@@ -792,6 +919,18 @@ async function sendMessage() {
 
 sendBtn.addEventListener('click', sendMessage);
 chatInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') sendMessage(); });
+
+// One-tap emergency examples under the chat: fill the box and send through
+// the normal sendMessage() (same rate limit and error handling). Hidden
+// once the visitor has sent anything.
+const demoPrompts = document.getElementById('demoPrompts');
+function hideDemoPrompts() { if (demoPrompts) demoPrompts.hidden = true; }
+document.querySelectorAll('.demo-prompt').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    chatInput.value = btn.dataset.text;
+    sendMessage();
+  });
+});
 
 // --- Calculator (unchanged logic) ------------------------------------------
 const calcMissedCalls = document.getElementById('calcMissedCalls');
