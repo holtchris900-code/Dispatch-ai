@@ -236,7 +236,7 @@
       </div>
 
       <div id="chatLog">
-        <div class="msg ai"><div class="bubble">Thanks for calling Summit Electrical Services, this is your AI assistant — how can I help today?</div></div>
+        <div class="msg ai"><div class="bubble">Thanks for getting in touch with Summit Electrical Services, this is your AI assistant — how can I help today?</div></div>
       </div>
       <div class="chat-input-row">
         <input id="chatInput" type="text" placeholder="Type a message, e.g. 'My power keeps cutting out'" />
@@ -586,7 +586,7 @@ const personalizeBtn = document.getElementById('personalizeBtn');
 const changeDemoLink = document.getElementById('changeDemoLink');
 
 let history = [
-  { role: 'assistant', content: "Thanks for calling Summit Electrical Services, this is your AI assistant — how can I help today?" }
+  { role: 'assistant', content: "Thanks for getting in touch with Summit Electrical Services, this is your AI assistant — how can I help today?" }
 ];
 let demoCompanyName = null;
 let demoTrade = 'Electrical';
@@ -608,7 +608,7 @@ function personalizeDemo() {
   demoCompanyName = name;
   demoTrade = demoTradeInput.value;
 
-  const greeting = `Thanks for calling ${name}, this is your AI assistant — how can I help today?`;
+  const greeting = `Thanks for getting in touch with ${name}, this is your AI assistant — how can I help today?`;
   history = [{ role: 'assistant', content: greeting }];
   chatLog.replaceChildren();
   addBubble('ai', greeting);
