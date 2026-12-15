@@ -27,6 +27,13 @@
   }
 
   var headerTitle = currentScript.getAttribute('data-company-name') || 'Chat with us';
+
+  // Fixed opening line, the same as the hosted chat page's (see
+  // chatGreeting in lib/widgetChatPrompt.js -- keep the two in step).
+  var greetingName = (currentScript.getAttribute('data-company-name') || '').replace(/\s+/g, ' ').trim();
+  var greeting = 'Hi, I\'m ' +
+    (greetingName ? greetingName + (/s$/i.test(greetingName) ? '\'' : '\'s') + ' AI assistant' : 'the AI assistant') +
+    '. Chats are saved so the team can follow up. How can I help?';
   var buttonLabel = currentScript.getAttribute('data-label') || 'Chat with us';
 
   var scriptSrc = currentScript.src || '';
@@ -83,7 +90,7 @@
         '<div><div class="dai-w-title">' + escapeHtml(headerTitle) + '</div><div class="dai-w-badge">AI assistant</div></div>' +
         '<button type="button" class="dai-w-close" aria-label="Close">&times;</button>' +
       '</div>' +
-      '<div class="dai-w-log"><div class="dai-w-msg dai-ai"><div class="dai-w-bubble">Hi! How can I help today?</div></div></div>' +
+      '<div class="dai-w-log"><div class="dai-w-msg dai-ai"><div class="dai-w-bubble">' + escapeHtml(greeting) + '</div></div></div>' +
       '<div class="dai-w-inputrow"><input type="text" placeholder="Type a message..." /><button type="button">Send</button></div>' +
       '<div class="dai-w-footer">Powered by Dispatch AI</div>';
 
@@ -95,7 +102,7 @@
     var sendBtn = panel.querySelector('.dai-w-inputrow button');
     var closeBtn = panel.querySelector('.dai-w-close');
 
-    var history = [{ role: 'assistant', content: 'Hi! How can I help today?' }];
+    var history = [{ role: 'assistant', content: greeting }];
     // Set once the server creates a conversation record on the first reply,
     // then resent with every later message so the whole chat gets stored
     // under one conversation instead of a new one each time.

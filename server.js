@@ -115,21 +115,9 @@ async function notifyBusinessOwnerOfAppointmentChange(clientRecord, appt, kind) 
   }
 }
 
-// +441315550000 -> "01315550000" (what you dial in a forwarding code).
-function ukNationalDigits(phone) {
-  const digits = String(phone || '').replace(/\D/g, '');
-  if (digits.startsWith('44')) return '0' + digits.slice(2);
-  return digits;
-}
-// +441315550000 -> "0131 555 0000", +442079460000 -> "020 7946 0000",
-// +441632960000 -> "01632 960000", +447700900123 -> "07700 900123".
-function formatUkNational(phone) {
-  const n = ukNationalDigits(phone);
-  if (n.length !== 11) return n || String(phone || '');
-  if (/^02/.test(n)) return `${n.slice(0, 3)} ${n.slice(3, 7)} ${n.slice(7)}`;
-  if (/^01\d1|^011/.test(n) || /^0[389]/.test(n)) return `${n.slice(0, 4)} ${n.slice(4, 7)} ${n.slice(7)}`;
-  return `${n.slice(0, 5)} ${n.slice(5)}`;
-}
+// UK number helpers (lib/ukPhone.js) and the chat's fixed opening line.
+const { ukNationalDigits, formatUkNational } = require('./lib/ukPhone');
+const { chatGreeting } = require('./lib/widgetChatPrompt');
 
 // Tells the business owner straight away when the AI takes a new job or
 // books someone in, so nothing sits unseen in the portal. Email to the
@@ -1038,7 +1026,7 @@ const BOOKING_TOOLS = [
 BOOKING_TOOLS.push({
   name: 'flag_emergency',
   description:
-    "Call this IMMEDIATELY the moment the visitor describes a genuine emergency (this always includes a gas smell or carbon monoxide, plus anything in the business's own emergency definition) -- this alerts the business right away, it does not just save a note for later. Do not wait until the end of the conversation to call it.",
+    "Alerts the business straight away about a genuine emergency (always a gas smell or carbon monoxide, plus anything in the business's own emergency definition) -- it doesn't just save a note for later. For gas or carbon monoxide, give the safety advice and call this at once. For any other emergency, ask for their phone number first (one quick question), then call this straight away with a clear issueSummary -- don't wait until the end of the chat.",
   input_schema: {
     type: 'object',
     properties: {
@@ -1669,7 +1657,7 @@ function renderHostedSitePage(clientRecord, source = 'hosted-page', helpKey = nu
   const companyName = escapeHtml(intake.companyName || 'Our business');
   const tagline = [intake.trades, intake.serviceArea].filter(Boolean).map(escapeHtml).join(' · ');
   const hours = intake.hours ? escapeHtml(intake.hours) : null;
-  const phone = clientRecord.retellPhoneNumber ? escapeHtml(clientRecord.retellPhoneNumber) : null;
+  const phone = clientRecord.retellPhoneNumber ? escapeHtml(formatUkNational(clientRecord.retellPhoneNumber)) : null;
   const clientIdJson = JSON.stringify(clientRecord.id);
 
   return `<!DOCTYPE html>
@@ -1705,7 +1693,7 @@ function renderHostedSitePage(clientRecord, source = 'hosted-page', helpKey = nu
     <div class="chat-card" id="demo">
       <div class="badge"><span class="dot"></span> AI assistant -- usually replies in seconds</div>
       <div id="chatLog">
-        <div class="msg ai"><div class="bubble">Hi! How can I help today?</div></div>
+        <div class="msg ai"><div class="bubble">${escapeHtml(chatGreeting(intake.companyName))}</div></div>
       </div>
       <div class="chat-input-row">
         <input id="chatInput" type="text" placeholder="Type a message..." />
@@ -1725,7 +1713,7 @@ const chatLog = document.getElementById('chatLog');
 const chatInput = document.getElementById('chatInput');
 const sendBtn = document.getElementById('sendBtn');
 const demoModeBanner = document.getElementById('demoModeBanner');
-let history = [{ role: 'assistant', content: 'Hi! How can I help today?' }];
+let history = [{ role: 'assistant', content: ${JSON.stringify(chatGreeting(intake.companyName)).replace(/</g, '\\u003c')} }];
 let conversationId = null;
 
 function addBubble(role, text) {
