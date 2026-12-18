@@ -1,5 +1,5 @@
 /*
- * Dispatch AI embeddable website chat widget.
+ * Stoptap embeddable website chat widget.
  *
  * A client pastes one line into their own site:
  *   <script src="https://YOUR-DISPATCH-AI-URL/widget.js"
@@ -22,7 +22,7 @@
 
   var clientId = currentScript.getAttribute('data-client-id');
   if (!clientId) {
-    console.error('Dispatch AI widget: add data-client-id="..." to your <script> tag.');
+    console.error('Stoptap widget: add data-client-id="..." to your <script> tag.');
     return;
   }
 
@@ -92,7 +92,7 @@
       '</div>' +
       '<div class="dai-w-log"><div class="dai-w-msg dai-ai"><div class="dai-w-bubble">' + escapeHtml(greeting) + '</div></div></div>' +
       '<div class="dai-w-inputrow"><input type="text" placeholder="Type a message..." /><button type="button">Send</button></div>' +
-      '<div class="dai-w-footer">Powered by Dispatch AI</div>';
+      '<div class="dai-w-footer">Powered by Stoptap</div>';
 
     d.body.appendChild(toggle);
     d.body.appendChild(panel);
