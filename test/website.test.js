@@ -44,7 +44,7 @@ test('homepage Organization JSON-LD has the agreed details and no address', () =
   const org = jsonLdBlocks(read('index')).map((b) => JSON.parse(b)).find((d) => d['@type'] === 'Organization');
   assert.ok(org);
   assert.strictEqual(org.name, 'Stoptap');
-  assert.strictEqual(org.url, 'https://www.stoptap.uk');
+  assert.strictEqual(org.url, 'https://stoptap.uk');
   assert.strictEqual(org.email, 'hello@stoptap.uk');
   assert.ok(org.logo);
   assert.ok(!('address' in org));

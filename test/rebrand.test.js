@@ -1,4 +1,4 @@
-// The brand is Stoptap (www.stoptap.uk). "Dispatch AI" is someone else's
+// The brand is Stoptap (stoptap.uk). "Dispatch AI" is someone else's
 // trade mark, so it must not appear anywhere customers can see it, and the
 // old dispatchai.uk address must redirect to the new one.
 const test = require('node:test');
@@ -38,6 +38,7 @@ test('no "Dispatch AI" or dispatchai.uk left in public/, the support facts, demo
     const rel = path.relative(ROOT, file);
     assert.doesNotMatch(text, OLD_BRAND, `${rel} still says Dispatch AI`);
     assert.doesNotMatch(text, OLD_DOMAIN, `${rel} still mentions dispatchai.uk`);
+    assert.doesNotMatch(text, /www\.stoptap\.uk/, `${rel} should use https://stoptap.uk (no www)`);
   }
   // Server-built pages and emails live in server.js; the only place the old
   // domain may appear there is the redirect itself (lib/legacyDomainRedirect.js).
@@ -56,15 +57,15 @@ test('demo prompts and the demo agents use the Stoptap brand, never Dispatch AI'
   assert.match(facts, /Stoptap/);
 });
 
-test('public pages point at www.stoptap.uk and hello@stoptap.uk', () => {
+test('public pages point at stoptap.uk and hello@stoptap.uk', () => {
   const index = fs.readFileSync(path.join(ROOT, 'public/index.html'), 'utf8');
-  assert.match(index, /<link rel="canonical" href="https:\/\/www\.stoptap\.uk\//);
-  assert.match(index, /property="og:url" content="https:\/\/www\.stoptap\.uk/);
+  assert.match(index, /<link rel="canonical" href="https:\/\/stoptap\.uk\//);
+  assert.match(index, /property="og:url" content="https:\/\/stoptap\.uk/);
   assert.match(index, /hello@stoptap\.uk/);
   assert.match(index, /<span class="logo-mark" aria-hidden="true"><\/span>Stoptap/);
   const sitemap = fs.readFileSync(path.join(ROOT, 'public/sitemap.xml'), 'utf8');
-  assert.match(sitemap, /<loc>https:\/\/www\.stoptap\.uk\//);
-  assert.match(fs.readFileSync(path.join(ROOT, 'public/robots.txt'), 'utf8'), /https:\/\/www\.stoptap\.uk\/sitemap\.xml/);
+  assert.match(sitemap, /<loc>https:\/\/stoptap\.uk\//);
+  assert.match(fs.readFileSync(path.join(ROOT, 'public/robots.txt'), 'utf8'), /https:\/\/stoptap\.uk\/sitemap\.xml/);
 });
 
 test('every page links the favicon set, and the icon files exist at the right sizes', () => {
@@ -87,12 +88,12 @@ test('every page links the favicon set, and the icon files exist at the right si
 
 test('legacyRedirectLocation only redirects GET/HEAD on the old hosts', () => {
   const { legacyRedirectLocation } = require('../lib/legacyDomainRedirect');
-  assert.strictEqual(legacyRedirectLocation('GET', 'dispatchai.uk', '/plumbers?a=1'), 'https://www.stoptap.uk/plumbers?a=1');
-  assert.strictEqual(legacyRedirectLocation('HEAD', 'WWW.DispatchAI.uk:443', '/'), 'https://www.stoptap.uk/');
-  assert.strictEqual(legacyRedirectLocation('GET', 'www.dispatchai.uk', '//evil.example/x'), 'https://www.stoptap.uk/evil.example/x');
+  assert.strictEqual(legacyRedirectLocation('GET', 'dispatchai.uk', '/plumbers?a=1'), 'https://stoptap.uk/plumbers?a=1');
+  assert.strictEqual(legacyRedirectLocation('HEAD', 'WWW.DispatchAI.uk:443', '/'), 'https://stoptap.uk/');
+  assert.strictEqual(legacyRedirectLocation('GET', 'www.dispatchai.uk', '//evil.example/x'), 'https://stoptap.uk/evil.example/x');
   assert.strictEqual(legacyRedirectLocation('POST', 'dispatchai.uk', '/api/x'), null);
   assert.strictEqual(legacyRedirectLocation('GET', 'dispatch-ai-pd2p.onrender.com', '/'), null);
-  assert.strictEqual(legacyRedirectLocation('GET', 'www.stoptap.uk', '/'), null);
+  assert.strictEqual(legacyRedirectLocation('GET', 'stoptap.uk', '/'), null);
 });
 
 // --- The real server --------------------------------------------------------
@@ -106,7 +107,7 @@ function request(port, { method = 'GET', host, path: p = '/', body } = {}) {
   });
 }
 
-test('the server 301s GET/HEAD on dispatchai.uk to www.stoptap.uk, but not POSTs or the onrender host', async (t) => {
+test('the server 301s GET/HEAD on dispatchai.uk to stoptap.uk, but not POSTs or the onrender host', async (t) => {
   const port = 40000 + Math.floor(Math.random() * 20000);
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'stoptap-test-'));
   const env = { ...process.env, PORT: String(port), DATA_DIR: dataDir };
@@ -121,15 +122,15 @@ test('the server 301s GET/HEAD on dispatchai.uk to www.stoptap.uk, but not POSTs
 
   const get = await request(port, { host: 'dispatchai.uk', path: '/plumbers?utm_source=x' });
   assert.strictEqual(get.statusCode, 301);
-  assert.strictEqual(get.headers.location, 'https://www.stoptap.uk/plumbers?utm_source=x');
+  assert.strictEqual(get.headers.location, 'https://stoptap.uk/plumbers?utm_source=x');
 
   const www = await request(port, { host: 'www.dispatchai.uk', path: '/' });
   assert.strictEqual(www.statusCode, 301);
-  assert.strictEqual(www.headers.location, 'https://www.stoptap.uk/');
+  assert.strictEqual(www.headers.location, 'https://stoptap.uk/');
 
   const head = await request(port, { method: 'HEAD', host: 'www.dispatchai.uk', path: '/privacy' });
   assert.strictEqual(head.statusCode, 301);
-  assert.strictEqual(head.headers.location, 'https://www.stoptap.uk/privacy');
+  assert.strictEqual(head.headers.location, 'https://stoptap.uk/privacy');
 
   const post = await request(port, { method: 'POST', host: 'dispatchai.uk', path: '/api/support-chat', body: '{}' });
   assert.notStrictEqual(post.statusCode, 301);
@@ -139,7 +140,7 @@ test('the server 301s GET/HEAD on dispatchai.uk to www.stoptap.uk, but not POSTs
   assert.strictEqual(onrender.statusCode, 200);
 
   for (const [file, type] of [['/favicon.ico', 'image/x-icon'], ['/favicon-192.png', 'image/png'], ['/apple-touch-icon.png', 'image/png'], ['/favicon.svg', 'image/svg+xml; charset=utf-8']]) {
-    const res = await request(port, { host: 'www.stoptap.uk', path: file });
+    const res = await request(port, { host: 'stoptap.uk', path: file });
     assert.strictEqual(res.statusCode, 200, file);
     assert.strictEqual(res.headers['content-type'], type, file);
   }

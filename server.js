@@ -45,7 +45,7 @@ const PUBLIC_DIR = path.join(__dirname, 'public');
 // chat widget and the Retell phone-call webhook). Override with an env var
 // if this app is ever moved to a different domain.
 //
-// PUBLIC_BASE_URL (e.g. https://www.stoptap.uk) is the address customers and
+// PUBLIC_BASE_URL (e.g. https://stoptap.uk) is the address customers and
 // clients see. It's used ONLY for links people open (payment pages, portal
 // and sign-in links, booking/manage links, help-link texts, hosted pages).
 // Webhook/callback addresses registered with Retell, Stripe, Telnyx and
@@ -56,7 +56,7 @@ const PUBLIC_BASE_URL = PUBLIC_BASE_URL_SETTING || 'https://dispatch-ai-pd2p.onr
 // PUBLIC_BASE_URL when it's set, otherwise the host this request came in on.
 // Full dashboard address for founder emails (a bare "/dashboard" isn't a
 // clickable link in an email).
-const FOUNDER_DASHBOARD_URL = `${PUBLIC_BASE_URL_SETTING || 'https://www.stoptap.uk'}/dashboard`;
+const FOUNDER_DASHBOARD_URL = `${PUBLIC_BASE_URL_SETTING || 'https://stoptap.uk'}/dashboard`;
 
 function publicBaseUrl(url) {
   return PUBLIC_BASE_URL_SETTING || `${url.protocol}//${url.host}`;
@@ -2050,7 +2050,7 @@ function serveStaticFile(req, res, urlPath) {
 
 const server = http.createServer(async (req, res) => {
   // Old domain (see lib/legacyDomainRedirect.js): send GET/HEAD visitors to the same page on
-  // www.stoptap.uk. Done before anything else so no page is served there.
+  // stoptap.uk. Done before anything else so no page is served there.
   const legacyLocation = legacyRedirectLocation(req.method, req.headers.host, req.url);
   if (legacyLocation) {
     res.writeHead(301, { location: legacyLocation, 'cache-control': 'public, max-age=86400' });
