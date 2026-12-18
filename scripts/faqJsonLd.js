@@ -18,9 +18,9 @@ const ORGANIZATION = {
   '@context': 'https://schema.org',
   '@type': 'Organization',
   name: 'Stoptap',
-  url: 'https://www.stoptap.uk',
+  url: 'https://stoptap.uk',
   email: 'hello@stoptap.uk',
-  logo: 'https://www.stoptap.uk/logo.png',
+  logo: 'https://stoptap.uk/logo.png',
 };
 
 const NAMED = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', ndash: '–', mdash: '—', rsquo: '’', lsquo: '‘', rdquo: '”', ldquo: '“', hellip: '…', pound: '£' };

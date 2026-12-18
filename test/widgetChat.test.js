@@ -40,7 +40,7 @@ function runWidget(companyName) {
     return e;
   };
   const attrs = { 'data-client-id': 'client_1', 'data-company-name': companyName };
-  const script = { src: 'https://www.stoptap.uk/widget.js', getAttribute: (k) => (k in attrs ? attrs[k] : null) };
+  const script = { src: 'https://stoptap.uk/widget.js', getAttribute: (k) => (k in attrs ? attrs[k] : null) };
   let sent = null;
   const document = {
     currentScript: script, readyState: 'complete', body: el(), head: el(),
