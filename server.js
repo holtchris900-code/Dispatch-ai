@@ -12,6 +12,7 @@ const crypto = require('crypto');
 const db = require('./lib/db');
 const { callClaude } = require('./lib/claude');
 const { buildScriptGenerationPrompt, DEMO_SYSTEM_PROMPT, buildPersonalizedDemoPrompt } = require('./lib/scriptPrompt');
+const { legacyRedirectLocation } = require('./lib/legacyDomainRedirect');
 const { demoPromptFor, demoPersonaFor, DEMO_PROMPTS, DEMO_COMPANY_NAMES } = require('./lib/demoPrompts');
 const { demoVoiceAgentSettings, demoAgentConfigHash, isDemoAgentCurrent } = require('./lib/demoVoiceAgent');
 const { HELP_CHAT_SYSTEM_PROMPT } = require('./lib/helpChatPrompt');
@@ -44,7 +45,7 @@ const PUBLIC_DIR = path.join(__dirname, 'public');
 // chat widget and the Retell phone-call webhook). Override with an env var
 // if this app is ever moved to a different domain.
 //
-// PUBLIC_BASE_URL (e.g. https://dispatchai.uk) is the address customers and
+// PUBLIC_BASE_URL (e.g. https://www.stoptap.uk) is the address customers and
 // clients see. It's used ONLY for links people open (payment pages, portal
 // and sign-in links, booking/manage links, help-link texts, hosted pages).
 // Webhook/callback addresses registered with Retell, Stripe, Telnyx and
@@ -55,7 +56,7 @@ const PUBLIC_BASE_URL = PUBLIC_BASE_URL_SETTING || 'https://dispatch-ai-pd2p.onr
 // PUBLIC_BASE_URL when it's set, otherwise the host this request came in on.
 // Full dashboard address for founder emails (a bare "/dashboard" isn't a
 // clickable link in an email).
-const FOUNDER_DASHBOARD_URL = `${PUBLIC_BASE_URL_SETTING || 'https://www.dispatchai.uk'}/dashboard`;
+const FOUNDER_DASHBOARD_URL = `${PUBLIC_BASE_URL_SETTING || 'https://www.stoptap.uk'}/dashboard`;
 
 function publicBaseUrl(url) {
   return PUBLIC_BASE_URL_SETTING || `${url.protocol}//${url.host}`;
@@ -109,7 +110,7 @@ async function notifyBusinessOwnerOfAppointmentChange(clientRecord, appt, kind) 
         ? `${whoLine} cancelled their appointment that was booked for ${whenLabel}.\n\nView your schedule: ${portalLink}`
         : `${whoLine} moved their appointment to ${whenLabel}.\n\nView your schedule: ${portalLink}`;
 
-    await sendEmail({ to: ownerEmail, subject, text, fromName: 'Dispatch AI' });
+    await sendEmail({ to: ownerEmail, subject, text, fromName: 'Stoptap' });
   } catch (err) {
     console.error(`Business-owner appointment-change notification failed for client ${clientRecord.id}:`, err.message || err);
   }
@@ -144,8 +145,8 @@ async function notifyBusinessOwnerOfNewWork(clientRecord, { kind, customerName, 
       await sendEmail({
         to: ownerEmail,
         subject: kind === 'booking' ? `${companyName}: new booking -- ${who}, ${whenLabel}` : `${companyName}: new job -- ${who}`,
-        text: `${lines.join('\n')}\n\nSee it in your account: ${portalLink}\n\n-- Dispatch AI`,
-        fromName: 'Dispatch AI',
+        text: `${lines.join('\n')}\n\nSee it in your account: ${portalLink}\n\n-- Stoptap`,
+        fromName: 'Stoptap',
       });
     } catch (err) {
       console.error(`New-work email to the owner failed for client ${clientRecord.id}:`, err.message || err);
@@ -157,7 +158,7 @@ async function notifyBusinessOwnerOfNewWork(clientRecord, { kind, customerName, 
     const fromNumber = toE164Uk(clientRecord.retellPhoneNumber);
     if (ownerMobile && fromNumber) {
       try {
-        await sendSms({ to: ownerMobile, from: fromNumber, text: `Dispatch AI: ${lines.join(' ')}`.slice(0, 600) });
+        await sendSms({ to: ownerMobile, from: fromNumber, text: `Stoptap: ${lines.join(' ')}`.slice(0, 600) });
       } catch (err) {
         console.error(`New-work text to the owner failed for client ${clientRecord.id}:`, err.message || err);
       }
@@ -243,9 +244,9 @@ async function notifyFounder({ companyName, reason }) {
   try {
     await sendEmail({
       to: founderEmail,
-      subject: `Dispatch AI -- "${companyName}" needs your review`,
+      subject: `Stoptap -- "${companyName}" needs your review`,
       text: `A new signup needs a manual look before their AI agent's script can go out.\n\nBusiness: ${companyName}\nWhy: ${reason}\n\nCheck it in your dashboard: ${FOUNDER_DASHBOARD_URL}`,
-      fromName: 'Dispatch AI',
+      fromName: 'Stoptap',
     });
    } catch (err) {
     // Never let a notification failure affect the signup itself.
@@ -259,7 +260,7 @@ async function sendFounderBillingEmail(subjectTail, text) {
   const founderEmail = process.env.FOLLOWUP_REPLY_TO;
   if (!founderEmail) return;
   try {
-    await sendEmail({ to: founderEmail, subject: `Dispatch AI -- ${subjectTail}`, text, fromName: 'Dispatch AI' });
+    await sendEmail({ to: founderEmail, subject: `Stoptap -- ${subjectTail}`, text, fromName: 'Stoptap' });
   } catch (err) {
     console.error('Founder billing email failed:', err.message || err);
   }
@@ -283,9 +284,9 @@ async function sendWelcomeEmails(clientRecord) {
       const loginUrl = `${PUBLIC_BASE_URL}/api/client-portal/verify?token=${loginToken}`;
       await sendEmail({
         to: ownerEmail,
-        subject: `Welcome to Dispatch AI -- ${companyName}`,
-        text: `Hi,\n\nThanks for subscribing to Dispatch AI (${planLabel}). You're all set.\n\nYour account is where you'll see calls, jobs and bookings, set up your phone number and change your AI's script:\n${loginUrl}\n\nThat link works once and lasts 7 days. After that, log in any time at ${PUBLIC_BASE_URL}/client-login with this email address.\n\nAny questions, just reply to this email.\n\n-- Dispatch AI`,
-        fromName: 'Dispatch AI',
+        subject: `Welcome to Stoptap -- ${companyName}`,
+        text: `Hi,\n\nThanks for subscribing to Stoptap (${planLabel}). You're all set.\n\nYour account is where you'll see calls, jobs and bookings, set up your phone number and change your AI's script:\n${loginUrl}\n\nThat link works once and lasts 7 days. After that, log in any time at ${PUBLIC_BASE_URL}/client-login with this email address.\n\nAny questions, just reply to this email.\n\n-- Stoptap`,
+        fromName: 'Stoptap',
       });
     } catch (err) {
       console.error(`Welcome email failed for client ${clientRecord.id}:`, err.message || err);
@@ -320,9 +321,9 @@ async function notifyFounderUrgent({ subject, details }) {
   try {
     await sendEmail({
       to: founderEmail,
-      subject: `Dispatch AI -- urgent: ${subject}`,
+      subject: `Stoptap -- urgent: ${subject}`,
       text: `${details}\n\nCheck it in your dashboard: ${FOUNDER_DASHBOARD_URL}`,
-      fromName: 'Dispatch AI',
+      fromName: 'Stoptap',
     });
   } catch (err) {
     // Never let a notification failure affect the webhook response itself.
@@ -431,7 +432,7 @@ async function emailFounder(subject, text) {
   const founderEmail = process.env.FOLLOWUP_REPLY_TO;
   if (!founderEmail) return;
   try {
-    await sendEmail({ to: founderEmail, subject, text, fromName: 'Dispatch AI' });
+    await sendEmail({ to: founderEmail, subject, text, fromName: 'Stoptap' });
   } catch (err) {
     // Never let a notification failure affect anything else.
   }
@@ -461,7 +462,7 @@ async function advanceNumberSetup(clientRecord) {
       if (groupStatus === 'rejected') {
         db.updateClient(clientRecord.id, { numberSetup: { ...setup, status: 'failed', failReason: 'details-rejected', failedAt: new Date().toISOString() } });
         await emailFounder(
-          `Dispatch AI -- business details not approved for "${companyName}"`,
+          `Stoptap -- business details not approved for "${companyName}"`,
           `Telnyx didn't approve ${companyName}'s business details (requirement group ${setup.requirementGroupId}). Check it in the Telnyx portal (Compliance > Requirement groups) to see which document was refused. The client sees a note on their account page asking them to send their details again.`
         );
         return;
@@ -505,14 +506,14 @@ async function advanceNumberSetup(clientRecord) {
           numberSetup: { ...setup, status: 'verified', orderId: null, phoneNumber: null, orderRetries: retries + 1, lastFailedOrderId: setup.orderId },
         });
         await emailFounder(
-          `Dispatch AI -- reordering a number for "${companyName}"`,
+          `Stoptap -- reordering a number for "${companyName}"`,
           `Telnyx cancelled number order ${setup.orderId} for ${companyName}, but their business details are approved, so a new number is being ordered automatically (attempt ${retries + 2} of 4). Nothing for you or the client to do.`
         );
         return;
       }
       db.updateClient(clientRecord.id, { numberSetup: { ...setup, status: 'failed', failReason: groupStatus === 'approved' ? 'orders-keep-failing' : 'details-rejected', failedAt: new Date().toISOString() } });
       await emailFounder(
-        `Dispatch AI -- phone number not approved for "${companyName}"`,
+        `Stoptap -- phone number not approved for "${companyName}"`,
         `Telnyx didn't complete the UK number order for ${companyName} (order ${setup.orderId}).\n\nCheck the order's messages in the Telnyx portal (Numbers > Orders) to see why. ${groupStatus === 'approved' ? "Their business details are approved but several orders have failed, so this needs a look." : "Their business details aren't approved, so the client sees a note on their account page asking them to send their details again."}`
       );
       return;
@@ -542,15 +543,15 @@ async function advanceNumberSetup(clientRecord) {
         const nationalDigits = ukNationalDigits(liveNumber);
         await sendEmail({
           to: ownerEmail,
-          subject: 'Your Dispatch AI phone number is live',
+          subject: 'Your Stoptap phone number is live',
           text: `Good news -- your business details have been approved and your AI receptionist's phone number is live:\n\n${formatUkNational(liveNumber)}\n\nTo start taking real calls, forward your usual business number to it. On the phone your customers call now, dial **21*${nationalDigits}# and press call. Full steps are on your account page.\n\nGive it a test call from another phone to hear your AI answer.`,
-          fromName: 'Dispatch AI',
+          fromName: 'Stoptap',
         });
       } catch (err) {
         console.error('Number-live email failed:', err.message || err);
       }
     }
-    await emailFounder(`Dispatch AI -- "${companyName}" phone number is live`, `${companyName}'s number ${liveNumber} is active and connected to their AI agent.`);
+    await emailFounder(`Stoptap -- "${companyName}" phone number is live`, `${companyName}'s number ${liveNumber} is active and connected to their AI agent.`);
   } catch (err) {
     console.error(`Phone number setup step failed for client ${clientRecord.id}:`, err.message || err);
   } finally {
@@ -606,7 +607,7 @@ async function maybeSendFounderSummary(now = new Date()) {
   try {
     const summary = buildFounderSummary({ db, until: now, since: new Date(now.getTime() - 24 * 60 * 60 * 1000), trialDays: FREE_TRIAL_DAYS });
     if (!summary.hasActivity) return { skipped: 'nothing to report' };
-    const result = await sendEmail({ to: founderEmail, subject: summary.subject, text: summary.text, html: summary.html, fromName: 'Dispatch AI' });
+    const result = await sendEmail({ to: founderEmail, subject: summary.subject, text: summary.text, html: summary.html, fromName: 'Stoptap' });
     if (!result || result.demoMode || result.success === false) {
       db.setAppSetting('lastFounderSummaryDate', previous);
       return { skipped: 'email not sent', result };
@@ -898,8 +899,8 @@ async function recordUsageMinutes(clientRecord, minutes) {
       const result = await sendEmail({
         to: contactEmail,
         subject: `${companyName} -- approaching your monthly minute limit`,
-        text: `Hi,\n\nYour Dispatch AI ${planLabel} plan includes ${includedMinutes} call & chat minutes each month. You've used about ${newTotal} of those so far this billing period.\n\nIf you go over, extra minutes are billed automatically at £${rate.toFixed(2)}/minute (the same rate on our pricing page) -- no action needed from you, and your AI agent keeps answering calls and chats without any interruption either way.\n\nWant more minutes included instead? Just reply to this email any time to talk about moving to a higher plan.\n\n-- Dispatch AI`,
-        fromName: 'Dispatch AI',
+        text: `Hi,\n\nYour Stoptap ${planLabel} plan includes ${includedMinutes} call & chat minutes each month. You've used about ${newTotal} of those so far this billing period.\n\nIf you go over, extra minutes are billed automatically at £${rate.toFixed(2)}/minute (the same rate on our pricing page) -- no action needed from you, and your AI agent keeps answering calls and chats without any interruption either way.\n\nWant more minutes included instead? Just reply to this email any time to talk about moving to a higher plan.\n\n-- Stoptap`,
+        fromName: 'Stoptap',
       });
       if (!result.demoMode) {
         clientRecord = db.updateClient(clientRecord.id, { usageWarnedAt: new Date().toISOString() });
@@ -912,8 +913,8 @@ async function recordUsageMinutes(clientRecord, minutes) {
         const result = await sendEmail({
           to: contactEmail,
           subject: `${companyName} -- you've reached your monthly minute limit`,
-          text: `Hi,\n\nYour Dispatch AI ${planLabel} plan's ${includedMinutes} monthly call & chat minutes have now been used for this billing period. Your AI agent keeps working exactly as before -- calls and chats are never interrupted -- but minutes beyond your plan are now billed automatically at £${rate.toFixed(2)}/minute, and will appear as a separate line item on your next invoice.\n\nWant more minutes included instead? Just reply to this email any time to talk about moving to a higher plan.\n\n-- Dispatch AI`,
-          fromName: 'Dispatch AI',
+          text: `Hi,\n\nYour Stoptap ${planLabel} plan's ${includedMinutes} monthly call & chat minutes have now been used for this billing period. Your AI agent keeps working exactly as before -- calls and chats are never interrupted -- but minutes beyond your plan are now billed automatically at £${rate.toFixed(2)}/minute, and will appear as a separate line item on your next invoice.\n\nWant more minutes included instead? Just reply to this email any time to talk about moving to a higher plan.\n\n-- Stoptap`,
+          fromName: 'Stoptap',
         });
         if (!result.demoMode) {
           clientRecord = db.updateClient(clientRecord.id, { usageOverageNotifiedAt: new Date().toISOString() });
@@ -1120,7 +1121,7 @@ async function executeBookingTool(name, input, clientRecord, source = 'website c
     // break just because an alert failed to send.
     const companyName = clientRecord.intake?.companyName || 'the business';
     const emergencySummaryLines = [
-      `Possible emergency reported via Dispatch AI (${source}).`,
+      `Possible emergency reported via Stoptap (${source}).`,
       input.issueSummary ? `What they said: ${input.issueSummary}` : null,
       input.callerName ? `Name: ${input.callerName}` : null,
       input.callerPhone ? `Phone: ${input.callerPhone}` : null,
@@ -1165,7 +1166,7 @@ async function executeBookingTool(name, input, clientRecord, source = 'website c
           to: clientRecord.intake.contactEmail,
           subject: `Possible emergency reported -- ${companyName}`,
           text: emergencySummaryLines,
-          fromName: 'Dispatch AI',
+          fromName: 'Stoptap',
         });
         emailed = !!(sent && !sent.demoMode);
       } catch (err) {
@@ -1339,7 +1340,7 @@ async function executeBookingTool(name, input, clientRecord, source = 'website c
         input.customerEmail ? `Email: ${input.customerEmail}` : null,
         input.customerAddress ? `Address: ${input.customerAddress}` : null,
         input.issueDescription ? `Issue: ${input.issueDescription}` : null,
-                `Booked automatically by ${companyName}'s Dispatch AI ${source}.`,
+                `Booked automatically by ${companyName}'s Stoptap ${source}.`,
       ]
         .filter(Boolean)
         .join('\n');
@@ -1591,7 +1592,11 @@ function simpleHtmlPage(title, message, backHref, linkLabel = 'Back to dashboard
   return `<!DOCTYPE html>
 <html lang="en">
 <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>${title} — Dispatch AI</title>
+<title>${title} — Stoptap</title>
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="icon" type="image/png" sizes="192x192" href="/favicon-192.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="stylesheet" href="/styles.css"></head>
 <body><div class="wrap"><section style="padding:60px 0; max-width:520px; margin:0 auto; text-align:center;">
 <h1 style="font-size:24px;">${title}</h1>
@@ -1703,7 +1708,7 @@ function renderHostedSitePage(clientRecord, source = 'hosted-page', helpKey = nu
     </div>
   </section>
 
-  <footer>Powered by Dispatch AI</footer>
+  <footer>Powered by Stoptap</footer>
 </div>
 
 <script>
@@ -1973,15 +1978,15 @@ function checkDashboardAuth(req) {
   return userMatches && passMatches;
 }
 
-// Who runs Dispatch AI, shown in the Terms, Privacy policy and footers.
+// Who runs Stoptap, shown in the Terms, Privacy policy and footers.
 // Set in Render so it can change without a code update:
-//   BUSINESS_OPERATOR  e.g. "Christopher Holt, trading as Dispatch AI"
+//   BUSINESS_OPERATOR  e.g. "Christopher Holt, trading as Stoptap"
 //   BUSINESS_ADDRESS   a business (not home) address, e.g. a virtual office
 //   ICO_REGISTRATION_NUMBER  from the ICO data protection fee certificate
 // Anything left blank is simply left off the pages.
 function fillBusinessDetails(html) {
   const esc = (v) => String(v || '').trim().replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
-  const operator = esc(process.env.BUSINESS_OPERATOR) || 'Christopher Holt, trading as Dispatch AI';
+  const operator = esc(process.env.BUSINESS_OPERATOR) || 'Christopher Holt, trading as Stoptap';
   const address = esc(process.env.BUSINESS_ADDRESS);
   const ico = esc(process.env.ICO_REGISTRATION_NUMBER);
   return html
@@ -1994,7 +1999,7 @@ function fillBusinessDetails(html) {
 function sendAuthChallenge(res) {
   res.writeHead(401, {
     'content-type': 'text/plain',
-    'www-authenticate': 'Basic realm="Dispatch AI Dashboard"',
+    'www-authenticate': 'Basic realm="Stoptap Dashboard"',
   });
   res.end('Authentication required.');
 }
@@ -2044,6 +2049,13 @@ function serveStaticFile(req, res, urlPath) {
 }
 
 const server = http.createServer(async (req, res) => {
+  // Old domain (see lib/legacyDomainRedirect.js): send GET/HEAD visitors to the same page on
+  // www.stoptap.uk. Done before anything else so no page is served there.
+  const legacyLocation = legacyRedirectLocation(req.method, req.headers.host, req.url);
+  if (legacyLocation) {
+    res.writeHead(301, { location: legacyLocation, 'cache-control': 'public, max-age=86400' });
+    return res.end();
+  }
     const forwardedProto = String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim();
   const protocol = forwardedProto === 'https' ? 'https' : 'http';
   const url = new URL(req.url, `${protocol}://${req.headers.host}`);
@@ -2326,7 +2338,7 @@ const server = http.createServer(async (req, res) => {
       const convo = db.appendConversationTurn({
         conversationId: chatId,
         clientId,
-        // 'hosted-page' when this came from a client's Dispatch-AI-hosted
+        // 'hosted-page' when this came from a client's Stoptap-hosted
         // site (see /site/:slug below) instead of a widget embedded on
         // their own site, so it's distinguishable in their conversation
         // list even though both paths otherwise behave identically.
@@ -2671,7 +2683,7 @@ const server = http.createServer(async (req, res) => {
 
       // Deliberately the same response whether or not the email matches a
       // real client, so this can't be used to check which businesses are
-      // (or aren't) Dispatch AI clients just by trying emails against it.
+      // (or aren't) Stoptap clients just by trying emails against it.
       if (!clientRecord) {
         return sendJson(res, 200, { sent: true });
       }
@@ -2686,9 +2698,9 @@ const server = http.createServer(async (req, res) => {
       const loginUrl = `${baseUrl}/api/client-portal/verify?token=${loginToken}`;
       const result = await sendEmail({
         to: clientRecord.intake.contactEmail,
-        subject: 'Your Dispatch AI login link',
-        text: `Hi,\n\nHere's your one-click link to manage your Dispatch AI account:\n${loginUrl}\n\nThis link works once and expires in 15 minutes. If you didn't request this, you can safely ignore this email.\n\n-- Dispatch AI`,
-        fromName: 'Dispatch AI',
+        subject: 'Your Stoptap login link',
+        text: `Hi,\n\nHere's your one-click link to manage your Stoptap account:\n${loginUrl}\n\nThis link works once and expires in 15 minutes. If you didn't request this, you can safely ignore this email.\n\n-- Stoptap`,
+        fromName: 'Stoptap',
       });
 
       // No real email service configured yet -- surface the link directly
@@ -2736,12 +2748,15 @@ const server = http.createServer(async (req, res) => {
 <html lang="en">
 <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="robots" content="noindex">
-<title>Log in — Dispatch AI</title>
+<title>Log in — Stoptap</title>
+<link rel="icon" href="/favicon.ico" sizes="48x48">
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="icon" type="image/png" sizes="192x192" href="/favicon-192.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="stylesheet" href="/styles.css"></head>
 <body><div class="wrap"><section style="padding:60px 0; max-width:520px; margin:0 auto; text-align:center;">
 <h1 style="font-size:24px;">Log in to your account</h1>
-<p style="color:#4b5563; font-size:15px;">Press the button to open your Dispatch AI account${clientRecord.intake?.companyName ? ' for ' + escapeHtml(clientRecord.intake.companyName) : ''}.</p>
+<p style="color:#4b5563; font-size:15px;">Press the button to open your Stoptap account${clientRecord.intake?.companyName ? ' for ' + escapeHtml(clientRecord.intake.companyName) : ''}.</p>
 <form method="POST" action="/api/client-portal/verify">
 <input type="hidden" name="token" value="${escapeHtml(token)}">
 <button class="btn btn-primary" type="submit" style="margin-top:16px;">Log in</button>
@@ -2930,7 +2945,7 @@ const server = http.createServer(async (req, res) => {
         return sendJson(res, 404, { error: 'not found' });
       }
       // Appointments added by hand while Google Calendar wasn't connected
-      // only live in Dispatch AI, so they can be moved without it.
+      // only live in Stoptap, so they can be moved without it.
       if (!appt.calendarEventId) {
         const { rescheduleLocalAppointment } = require('./lib/manualEntries');
         const out = rescheduleLocalAppointment({ appt, body: await readBody(req), db, googleCalendar });
@@ -3100,9 +3115,9 @@ const server = http.createServer(async (req, res) => {
           try {
             await sendEmail({
               to: ownerEmail,
-              subject: 'Your Dispatch AI refund has been issued',
+              subject: 'Your Stoptap refund has been issued',
               text: `Your first payment has been refunded in full under our 30-day money-back guarantee, and your subscription has been cancelled -- no further charges will happen.\n\nIf that was a mistake, or you'd like to come back in future, you're welcome to resubscribe any time from your client portal.`,
-              fromName: 'Dispatch AI',
+              fromName: 'Stoptap',
             });
           } catch (err) {
             console.error(`Refund confirmation email failed for client ${clientRecord.id}:`, err.message || err);
@@ -3181,7 +3196,7 @@ const server = http.createServer(async (req, res) => {
             parts.push(`For the UK-wide 03 number backup (requirement group ${nationalRequirementGroupId}), Telnyx also asked for:\n\n- ${nationalMissing.join('\n- ')}\n\nThis only matters if there's no local number for them -- their local number isn't affected.`);
           }
           await emailFounder(
-            `Dispatch AI -- check "${clientRecord.intake?.companyName}" phone number details`,
+            `Stoptap -- check "${clientRecord.intake?.companyName}" phone number details`,
             `${clientRecord.intake?.companyName} sent their business details for a phone number.\n\n${parts.join('\n\n')}\n\nFix it on their requirement group (${requirementGroupId}) in the Telnyx portal: Numbers > Compliance > Requirement Groups, then tap Submit for Pre-approval. Their number order will go ahead once it's approved.`
           );
         }
@@ -3190,7 +3205,7 @@ const server = http.createServer(async (req, res) => {
       } catch (err) {
         console.error(`Number verification submit failed for client ${clientRecord.id}:`, err.message || err);
         await emailFounder(
-          `Dispatch AI -- phone number form failed for "${clientRecord.intake?.companyName}"`,
+          `Stoptap -- phone number form failed for "${clientRecord.intake?.companyName}"`,
           `Sending ${clientRecord.intake?.companyName}'s details to Telnyx failed:\n\n${err.message || err}`
         );
         return sendJson(res, 502, {
@@ -3397,7 +3412,7 @@ const server = http.createServer(async (req, res) => {
         return res.end(
           simpleHtmlPage(
             'Google Calendar not set up yet',
-            "Google Calendar isn't connected to Dispatch AI yet -- ask your Dispatch AI contact to finish that setup before this button can work.",
+            "Google Calendar isn't connected to Stoptap yet -- ask your Stoptap contact to finish that setup before this button can work.",
             `/client-portal.html?token=${token}`,
             'Back to your account'
           )
@@ -3566,8 +3581,8 @@ const server = http.createServer(async (req, res) => {
           const emailResult = await sendEmail({
             to: clientRecord.intake.contactEmail,
             subject: `${clientRecord.intake?.companyName || 'Your business'} -- your AI agent is ready to go live`,
-            text: `Hi,\n\nThanks for signing up for Dispatch AI. Your AI agent's script has been reviewed and it's ready to go.\n\nComplete your subscription here to go live:\n${checkout.url}\n\nOnce you're live, you'll be able to review and tweak the script again any time.\n\n-- Dispatch AI`,
-            fromName: 'Dispatch AI',
+            text: `Hi,\n\nThanks for signing up for Stoptap. Your AI agent's script has been reviewed and it's ready to go.\n\nComplete your subscription here to go live:\n${checkout.url}\n\nOnce you're live, you'll be able to review and tweak the script again any time.\n\n-- Stoptap`,
+            fromName: 'Stoptap',
           });
           updated = db.updateClient(clientRecord.id, {
             customerEmailSentAt: emailResult.demoMode ? null : new Date().toISOString(),
@@ -4275,7 +4290,7 @@ try{var r=await fetch('/api/clients/'+id+'/replace-number',{method:'POST',header
             'Calendar link expired',
             "This calendar connection link isn't valid any more -- it only works once and expires after 15 minutes. Go back and click Connect Google Calendar again.",
             '/',
-            'Back to Dispatch AI'
+            'Back to Stoptap'
           )
         );
       }
@@ -4364,16 +4379,16 @@ try{var r=await fetch('/api/clients/'+id+'/replace-number',{method:'POST',header
             'Link not found',
             "This unsubscribe link doesn't look right, or has already been used. If you're still getting emails you don't want, reply to one and let us know.",
             '/',
-            'Back to Dispatch AI'
+            'Back to Stoptap'
           )
         );
       }
       return res.end(
         simpleHtmlPage(
           "You're unsubscribed",
-          `${escapeHtml(client.intake?.companyName || 'This business')} won't get any more marketing emails from Dispatch AI.`,
+          `${escapeHtml(client.intake?.companyName || 'This business')} won't get any more marketing emails from Stoptap.`,
           '/',
-          'Back to Dispatch AI'
+          'Back to Stoptap'
         )
       );
     }
@@ -4639,7 +4654,7 @@ try{var r=await fetch('/api/clients/'+id+'/replace-number',{method:'POST',header
             to: ownerEmail,
             subject: `${companyName}: ${next.customerName} updated their booking details`,
             text: `${next.customerName} corrected their details for the appointment on ${whenLabel}:\n\n${lines}\n\nYour calendar and job list have been updated.`,
-            fromName: 'Dispatch AI',
+            fromName: 'Stoptap',
           });
         } catch (err) {
           console.error(`Owner details-change email failed for client ${clientRecord.id}:`, err.message || err);
@@ -4814,7 +4829,7 @@ try{var r=await fetch('/api/clients/'+id+'/replace-number',{method:'POST',header
       const linkOk = !!clientRecord && db.isValidHelpLinkToken(clientRecord.id, helpKey);
       if (!clientRecord || clientRecord.status !== 'paid' || (!linkOk && !planAllows(clientRecord.plan, 'websiteChat'))) {
         res.writeHead(404, { 'content-type': 'text/html; charset=utf-8' });
-        return res.end(simpleHtmlPage('Page not found', "This link isn't available any more. Please give the business a call.", '/', 'Go to Dispatch AI'));
+        return res.end(simpleHtmlPage('Page not found', "This link isn't available any more. Please give the business a call.", '/', 'Go to Stoptap'));
       }
       res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
       return res.end(renderHostedSitePage(clientRecord, 'text-link', linkOk ? helpKey : null));
@@ -4830,7 +4845,7 @@ try{var r=await fetch('/api/clients/'+id+'/replace-number',{method:'POST',header
             'Page not found',
             "This page isn't available -- it may have been turned off, or the link is out of date.",
             '/',
-            'Go to Dispatch AI'
+            'Go to Stoptap'
           )
         );
       }
@@ -4869,7 +4884,7 @@ db.onCorruptDataFile((error) => {
 });
 
 server.listen(PORT, () => {
-  console.log(`Dispatch AI MVP running at http://localhost:${PORT}`);
+  console.log(`Stoptap MVP running at http://localhost:${PORT}`);
   if (!process.env.ANTHROPIC_API_KEY) {
     console.log('NOTE: ANTHROPIC_API_KEY is not set -- running in demo/placeholder mode. See .env.example.');
   }
@@ -4894,9 +4909,9 @@ const serviceM8 = require('./lib/serviceM8Client');
 
 // Pushes a just-logged job into a client's own ServiceM8 account too, if
 // they've connected one -- so it shows up in the job-management software
-// they already run their business from, not just in Dispatch AI's own
+// they already run their business from, not just in Stoptap's own
 // portal. Deliberately not awaited by its callers: this always runs in the
-// background, after the job is already safely saved in Dispatch AI's own
+// background, after the job is already safely saved in Stoptap's own
 // records, so a slow or failing ServiceM8 call can never delay or break a
 // live call, chat, or webhook response.
 async function pushJobToServiceM8IfConnected(clientRecord, jobFields) {
@@ -4914,7 +4929,7 @@ async function pushJobToServiceM8IfConnected(clientRecord, jobFields) {
 // --- Autonomous email-marketing agent ---------------------------------------
 // Runs once a day (triggered by /api/internal/agents/email-marketing/run,
 // see above) against your own client list -- the businesses who signed up
-// for Dispatch AI, not their customers. Two situations are handled:
+// for Stoptap, not their customers. Two situations are handled:
 //
 //   stalled_draft_reminder -- a signup that started but never finished
 //   (status still 'draft' a few days later). Low-risk, so these go out
@@ -4962,9 +4977,9 @@ async function notifyFounderOfPendingMarketingEmail({ companyName, kind }) {
   try {
     await sendEmail({
       to: founderEmail,
-      subject: 'Dispatch AI -- a marketing email needs your approval',
+      subject: 'Stoptap -- a marketing email needs your approval',
       text: `The daily email-marketing agent drafted ${kindLabel} for "${companyName}" and is holding it for your approval before sending.\n\nReview it in your dashboard: ${FOUNDER_DASHBOARD_URL}`,
-      fromName: 'Dispatch AI',
+      fromName: 'Stoptap',
     });
   } catch (err) {
     // Never let a notification failure affect the drafted record itself.
@@ -4988,9 +5003,9 @@ async function sendMarketingEmail(clientRecord, record) {
     const fullText = `${record.body}\n\n---\nDon't want these emails? Unsubscribe: ${unsubscribeUrl}`;
     const result = await sendEmail({
       to: contactEmail,
-      subject: record.subject || 'A message from Dispatch AI',
+      subject: record.subject || 'A message from Stoptap',
       text: fullText,
-      fromName: 'Dispatch AI',
+      fromName: 'Stoptap',
     });
     return { success: true, demoMode: !!result.demoMode, error: null };
   } catch (err) {

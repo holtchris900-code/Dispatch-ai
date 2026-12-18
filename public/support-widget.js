@@ -1,4 +1,4 @@
-// Dispatch AI's own 24/7 support chat bubble ("Need help?").
+// Stoptap's own 24/7 support chat bubble ("Need help?").
 // Shown on pages listed in server.js (serveStaticFile). Talks to
 // /api/help-chat (see lib/supportChat.js). Inside the client portal it also
 // sends the client's private portal token, so the assistant can see a safe
@@ -11,7 +11,7 @@
   if (document.getElementById('helpChatWidget')) return;
 
   var STORAGE_KEY = 'dispatchSupportChat.v1';
-  var GREETING = "Hi! I'm Dispatch AI's support assistant. Ask me anything about Dispatch AI, or tell me what's going wrong and I'll help you fix it.";
+  var GREETING = "Hi! I'm Stoptap's support assistant. Ask me anything about Stoptap, or tell me what's going wrong and I'll help you fix it.";
 
   var params = new URLSearchParams(window.location.search);
   var portalToken = /client-portal/.test(window.location.pathname) ? params.get('token') : null;
@@ -55,8 +55,8 @@
   root.innerHTML =
     '<button class="dsc-toggle" type="button" aria-label="Open support chat"><span class="dsc-dot"></span><span class="dsc-label">Need help?</span>' +
     '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></button>' +
-    '<div class="dsc-panel" role="dialog" aria-label="Dispatch AI support chat">' +
-    '<div class="dsc-head"><div><div class="dsc-title">Dispatch AI Support</div><div class="dsc-sub"><span class="dsc-dot"></span>AI assistant - online 24/7</div></div>' +
+    '<div class="dsc-panel" role="dialog" aria-label="Stoptap support chat">' +
+    '<div class="dsc-head"><div><div class="dsc-title">Stoptap Support</div><div class="dsc-sub"><span class="dsc-dot"></span>AI assistant - online 24/7</div></div>' +
     '<button class="dsc-close" type="button" aria-label="Close">&times;</button></div>' +
     '<div class="dsc-log" aria-live="polite"></div>' +
     '<form class="dsc-form"><textarea class="dsc-input" rows="1" placeholder="Type your question..." aria-label="Your message"></textarea><button class="dsc-send" type="submit">Send</button></form>' +
@@ -140,13 +140,13 @@
       .then(function (r) { return r.json(); })
       .then(function (data) {
         typing.remove();
-        var reply = (data && data.text) || 'Sorry, something went wrong on my side. You can email hello@dispatchai.uk and the team will help.';
+        var reply = (data && data.text) || 'Sorry, something went wrong on my side. You can email hello@stoptap.uk and the team will help.';
         bubble('ai', reply);
         if (data && data.text && !data.rateLimited) { history.push({ role: 'assistant', content: data.text }); save(); }
       })
       .catch(function () {
         typing.remove();
-        bubble('ai', "Sorry, I couldn't connect just now. Check your internet and try again, or email hello@dispatchai.uk.");
+        bubble('ai', "Sorry, I couldn't connect just now. Check your internet and try again, or email hello@stoptap.uk.");
       })
       .then(function () { busy = false; sendBtn.disabled = false; input.focus(); });
   });

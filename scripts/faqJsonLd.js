@@ -17,10 +17,10 @@ const FAQ_PAGES = ['index', 'plumbers', 'electricians', 'heating-engineers', 'le
 const ORGANIZATION = {
   '@context': 'https://schema.org',
   '@type': 'Organization',
-  name: 'Dispatch AI',
-  url: 'https://www.dispatchai.uk',
-  email: 'hello@dispatchai.uk',
-  logo: 'https://www.dispatchai.uk/logo.png',
+  name: 'Stoptap',
+  url: 'https://www.stoptap.uk',
+  email: 'hello@stoptap.uk',
+  logo: 'https://www.stoptap.uk/logo.png',
 };
 
 const NAMED = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', ndash: '–', mdash: '—', rsquo: '’', lsquo: '‘', rdquo: '”', ldquo: '“', hellip: '…', pound: '£' };

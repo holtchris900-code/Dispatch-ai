@@ -40,7 +40,7 @@ function runWidget(companyName) {
     return e;
   };
   const attrs = { 'data-client-id': 'client_1', 'data-company-name': companyName };
-  const script = { src: 'https://dispatchai.uk/widget.js', getAttribute: (k) => (k in attrs ? attrs[k] : null) };
+  const script = { src: 'https://www.stoptap.uk/widget.js', getAttribute: (k) => (k in attrs ? attrs[k] : null) };
   let sent = null;
   const document = {
     currentScript: script, readyState: 'complete', body: el(), head: el(),
@@ -81,7 +81,7 @@ test('prompt rule 1 says the greeting has already been shown', () => {
   assert.match(r1, /Don't greet the visitor again/);
 });
 
-test('asking for a person: gives the Dispatch number UK-style, offers to take details, never the on-call number', () => {
+test('asking for a person: gives the Stoptap number UK-style, offers to take details, never the on-call number', () => {
   const r = rule(buildWidgetChatSystemPrompt(withNumber), 10);
   assert.match(r, /asks for a person/);
   assert.match(r, /can't put them through in a chat/);

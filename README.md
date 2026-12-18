@@ -1,4 +1,4 @@
-# Dispatch AI — MVP Prototype
+# Stoptap — MVP Prototype
 
 A working prototype of the AI chat/call agent platform: a landing page with a live AI chat demo, a client intake form, an AI script generator, and a review/approve dashboard.
 

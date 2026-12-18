@@ -3,8 +3,11 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Your account — Dispatch AI</title>
+<title>Your account — Stoptap</title>
+<link rel="icon" href="/favicon.ico" sizes="48x48">
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="icon" type="image/png" sizes="192x192" href="/favicon-192.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
@@ -13,7 +16,7 @@
 <body>
 <div class="wrap">
   <header>
-    <span class="logo"><span class="logo-mark" aria-hidden="true"></span>Dispatch AI</span>
+    <span class="logo"><span class="logo-mark" aria-hidden="true"></span>Stoptap</span>
   </header>
 
   <section style="padding: 40px 0; max-width: 760px;">
@@ -31,7 +34,7 @@
         <h1 style="font-size:26px; margin:0;" id="companyTitle">Your account</h1>
         <span class="status-pill" id="statusPill"></span>
       </div>
-      <p style="color:var(--ink-soft); font-size:14px; margin-top:6px;">Everything about your Dispatch AI account, in one place.</p>
+      <p style="color:var(--ink-soft); font-size:14px; margin-top:6px;">Everything about your Stoptap account, in one place.</p>
 
       <div id="notLiveBanner" style="display:none; margin-top:18px; padding:14px 16px; border-radius:10px; background:#FEF0C7; border:1px solid #4a3a20; font-size:13.5px; color:#B54708;">
         <strong>You're not live yet</strong> — set up your phone agent below to start taking real calls. <a href="#phoneSection" style="color:#B54708; font-weight:600; text-decoration:underline;">Jump to this step →</a>
@@ -194,7 +197,7 @@
     </div>
   </section>
 
-  <footer>Dispatch AI — AI phone &amp; chat agents for home service businesses. <a href="mailto:hello@dispatchai.uk">hello@dispatchai.uk</a></footer>
+  <footer>Stoptap — AI phone &amp; chat agents for home service businesses. <a href="mailto:hello@stoptap.uk">hello@stoptap.uk</a></footer>
 </div>
 
 <style>
@@ -477,7 +480,7 @@ function renderNumberSetup(box, data) {
   box.innerHTML =
     failedNote +
     '<div style="font-size:13.5px; font-weight:600; margin-bottom:6px;">Get your phone number</div>' +
-    '<p class="section-hint" style="margin-top:0;">UK rules mean our phone provider checks who each business number belongs to. Fill this in once: a photo of your passport or driving licence, your business address, and a link to your business online (a website, Facebook page or Checkatrade profile is fine; if you have none of these, email hello@dispatchai.uk). It\'s usually approved within a working day or two, and we\'ll email you when your number is ready.</p>' +
+    '<p class="section-hint" style="margin-top:0;">UK rules mean our phone provider checks who each business number belongs to. Fill this in once: a photo of your passport or driving licence, your business address, and a link to your business online (a website, Facebook page or Checkatrade profile is fine; if you have none of these, email hello@stoptap.uk). It\'s usually approved within a working day or two, and we\'ll email you when your number is ready.</p>' +
     field('nvBusiness', 'Business name (as customers know it)', 'value="' + escapeAttr(data.companyName || '') + '" autocomplete="organization"') +
     field('nvFirst', 'Your first name (as on your ID)', 'autocomplete="given-name"') +
     field('nvLast', 'Your last name (as on your ID)', 'autocomplete="family-name"') +
