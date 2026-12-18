@@ -6,13 +6,13 @@
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
 <div class="wrap">
   <header>
-    <a class="logo" href="/">Dispatch<span>AI</span></a>
+    <a class="logo" href="/"><span class="logo-mark" aria-hidden="true"></span>Dispatch AI</a>
     <nav>
       <a href="/">Home</a>
       <a href="/onboard">New client</a>
@@ -80,7 +80,7 @@ async function loadMarketing() {
     const pending = await res.json();
 
     if (!Array.isArray(pending) || pending.length === 0) {
-      pendingBox.innerHTML = '<p style="color:#9ca3af; font-size:13.5px;">Nothing waiting on you right now.</p>';
+      pendingBox.innerHTML = '<p style="color:#6B7280; font-size:13.5px;">Nothing waiting on you right now.</p>';
     } else {
       pendingBox.innerHTML = pending.map((m) => `
         <div style="border:1px solid #e5e7eb; border-radius:10px; padding:12px; margin-bottom:8px; background:#fff;">
@@ -153,7 +153,7 @@ async function loadMarketing() {
     const res = await fetch('/api/clients/marketing/recent');
     const recent = await res.json();
     if (!Array.isArray(recent) || recent.length === 0) {
-      recentBox.innerHTML = '<p style="color:#9ca3af; font-size:13px;">Nothing sent yet.</p>';
+      recentBox.innerHTML = '<p style="color:#6B7280; font-size:13px;">Nothing sent yet.</p>';
     } else {
       recentBox.innerHTML = recent.map((m) => `
         <div style="display:flex; justify-content:space-between; gap:10px; font-size:12.5px; padding:6px 0; border-bottom:1px solid #f1f1f1;">
@@ -174,7 +174,7 @@ async function loadClients() {
   list.innerHTML = '';
 
   if (clients.length === 0) {
-    list.innerHTML = '<p style="color:#9ca3af;">No clients yet. <a href="/onboard">Add one</a>.</p>';
+    list.innerHTML = '<p style="color:#6B7280;">No clients yet. <a href="/onboard">Add one</a>.</p>';
     return;
   }
 
@@ -211,12 +211,12 @@ async function loadClients() {
       let calendarHtml;
       if (client.googleCalendarNeedsReconnect) {
         calendarHtml = `
-          <div style="font-size:12px; color:#b91c1c; margin-bottom:8px;">⚠️ Google Calendar connection needs to be reconnected (it may have been revoked). The AI widget is collecting booking details manually until this is fixed.</div>
+          <div style="font-size:12px; color:#b91c1c; margin-bottom:8px;">Google Calendar connection needs to be reconnected (it may have been revoked). The AI widget is collecting booking details manually until this is fixed.</div>
           <a class="btn btn-secondary" href="/api/clients/${client.id}/google-calendar/connect">Reconnect Google Calendar</a>
         `;
       } else if (client.googleCalendarConnectedAt) {
         calendarHtml = `
-          <div style="font-size:12.5px; font-weight:600; margin-bottom:4px;">✅ Connected${client.googleCalendarEmail ? ' as ' + escapeAttr(client.googleCalendarEmail) : ''}</div>
+          <div style="font-size:12.5px; font-weight:600; margin-bottom:4px;">Connected${client.googleCalendarEmail ? ' as ' + escapeAttr(client.googleCalendarEmail) : ''}</div>
           <div style="font-size:12px; color:#1e40af; margin-bottom:8px;">Their AI chat widget now checks this calendar for real availability and creates real appointments on it directly.</div>
           <button class="btn btn-secondary disconnect-calendar-btn" data-id="${client.id}">Disconnect</button>
           <div class="calendar-result" data-id="${client.id}" style="margin-top:8px; display:none;"></div>
@@ -246,14 +246,14 @@ async function loadClients() {
           ${overNote}
         `;
       } else {
-        usageHtml = '<div style="font-size:12px; color:#9ca3af;">No plan set yet -- usage isn\'t tracked until this client is on Starter or Growth.</div>';
+        usageHtml = '<div style="font-size:12px; color:#6B7280;">No plan set yet -- usage isn\'t tracked until this client is on Starter or Growth.</div>';
       }
 
       let hostedPageHtml;
       if (client.hostedPageEnabled && client.hostedPageSlug) {
         const siteUrl = `${window.location.origin}/site/${client.hostedPageSlug}`;
         hostedPageHtml = `
-          <div style="font-size:12.5px; margin-bottom:8px;">✅ Live at <a href="${escapeAttr(siteUrl)}" target="_blank" style="color:#1e40af; font-weight:600;">${escapeAttr(siteUrl)}</a></div>
+          <div style="font-size:12.5px; margin-bottom:8px;">Live at <a href="${escapeAttr(siteUrl)}" target="_blank" style="color:#1e40af; font-weight:600;">${escapeAttr(siteUrl)}</a></div>
           <button class="btn btn-secondary disable-hosted-page-btn" data-id="${client.id}">Turn off</button>
         `;
       } else {
@@ -272,7 +272,7 @@ async function loadClients() {
         `;
       } else {
         const numberLine = client.retellPhoneNumber
-          ? `<div style="font-size:13px; font-weight:600; margin-bottom:6px;">📞 Live number: ${escapeAttr(client.retellPhoneNumber)}</div>`
+          ? `<div style="font-size:13px; font-weight:600; margin-bottom:6px;">Live number: ${escapeAttr(client.retellPhoneNumber)}</div>`
           : `<div style="font-size:12px; color:#1e40af; margin-bottom:8px;">Phone agent created. A number is normally bought and assigned automatically within a few seconds. If one doesn't show up after a refresh, the automatic purchase likely hit a snag (you should also get an email about it) — try "Retry automatic number" below, or buy/import one by hand inside Telnyx and Retell's dashboards and paste it into the box below.</div>`;
         const retryButton = client.retellPhoneNumber
           ? ''
@@ -291,7 +291,7 @@ async function loadClients() {
 
       billingHtml = `
         <div class="billing-box billing-paid">
-          <div>💳 Paid — ${planLabel}</div>
+          <div>Paid — ${planLabel}</div>
           <div style="margin-top:12px;">
             <button class="btn btn-secondary portal-btn" data-id="${client.id}">Get manage-subscription link</button>
           </div>
@@ -346,7 +346,7 @@ async function loadClients() {
         : `<div style="font-size:12.5px; margin-bottom:10px;">This client's AI agent should be considered off until they resubscribe. If they're connected to a real phone number, pause or remove that agent in Retell too.</div>`;
       billingHtml = `
         <div class="billing-box billing-cancelled">
-          <div style="font-weight:600; margin-bottom:8px;">⚠️ Subscription cancelled${client.cancelledAt ? ' — ' + new Date(client.cancelledAt).toLocaleDateString() : ''}</div>
+          <div style="font-weight:600; margin-bottom:8px;">Subscription cancelled${client.cancelledAt ? ' — ' + new Date(client.cancelledAt).toLocaleDateString() : ''}</div>
           ${retellReminder}
           ${paymentLinkButtons}
         </div>
@@ -355,7 +355,7 @@ async function loadClients() {
       if (client.reviewMode === 'auto' && client.customerEmailSentAt) {
         billingHtml = `
           <div class="billing-box">
-            <div style="font-size:13px; font-weight:600; margin-bottom:6px;">🤖 Auto-approved -- passed the automatic safety check</div>
+            <div style="font-size:13px; font-weight:600; margin-bottom:6px;">Auto-approved -- passed the automatic safety check</div>
             <div style="font-size:12.5px; color:#4b5563; margin-bottom:10px;">Payment link emailed to ${escapeAttr(client.intake?.contactEmail || 'the customer')} on ${new Date(client.customerEmailSentAt).toLocaleString()}. No action needed unless you want to send it again.</div>
             ${paymentLinkButtons}
           </div>
@@ -363,7 +363,7 @@ async function loadClients() {
       } else if (client.reviewMode === 'auto') {
         billingHtml = `
           <div class="billing-box">
-            <div style="font-size:13px; font-weight:600; margin-bottom:6px;">🤖 Auto-approved, but no payment link could be emailed automatically</div>
+            <div style="font-size:13px; font-weight:600; margin-bottom:6px;">Auto-approved, but no payment link could be emailed automatically</div>
             <div style="font-size:12.5px; color:#4b5563; margin-bottom:10px;">This script passed the automatic safety check, but Stripe or Resend isn't fully configured yet, so nothing was sent. Send a link manually below once that's set up.</div>
             ${paymentLinkButtons}
           </div>
@@ -385,7 +385,7 @@ async function loadClients() {
     // confirmation email not sending) where it still deserves a look.
     const reviewBanner = client.reviewReason
       ? `<div style="margin-top:10px; padding:12px 14px; background:#fef3c7; border:1px solid #fde68a; border-radius:10px; font-size:13px; color:#78350f;">
-          <strong>⚠️ Needs your review:</strong> ${escapeAttr(client.reviewReason)}
+          <strong>Needs your review:</strong> ${escapeAttr(client.reviewReason)}
         </div>`
       : '';
 
@@ -397,7 +397,7 @@ async function loadClients() {
     // discard it.
     const pendingEditBanner = client.pendingScriptEdit
       ? `<div style="margin-top:10px; padding:12px 14px; background:#eff6ff; border:1px solid #bfdbfe; border-radius:10px; font-size:13px; color:#1e40af;">
-          <strong>📝 Client suggested a script edit</strong> -- their live script hasn't changed yet.
+          <strong>Client suggested a script edit</strong> -- their live script hasn't changed yet.
           <textarea readonly style="width:100%; margin-top:8px; min-height:140px; font-family:ui-monospace, monospace; font-size:12px; padding:8px; border-radius:6px; border:1px solid #bfdbfe;">${escapeAttr(client.pendingScriptEdit)}</textarea>
           <div style="margin-top:8px; display:flex; gap:8px;">
             <button class="btn btn-primary apply-pending-edit-btn" data-id="${client.id}">Apply this edit</button>
@@ -483,11 +483,11 @@ async function loadClients() {
   });
 
   const OUTCOME_LABELS = {
-    booked: '✅ Booked',
-    unbooked_lead: '🟠 Unbooked lead',
-    resolved_question: '💬 Question answered',
-    unclear: '⏳ Not reviewed yet',
-    unclassified: '⏳ Not reviewed yet',
+    booked: 'Booked',
+    unbooked_lead: 'Unbooked lead',
+    resolved_question: 'Question answered',
+    unclear: 'Not reviewed yet',
+    unclassified: 'Not reviewed yet',
   };
 
   document.querySelectorAll('.conversations-btn').forEach((btn) => {
@@ -508,7 +508,7 @@ async function loadClients() {
         const conversations = await res.json();
 
         if (!Array.isArray(conversations) || conversations.length === 0) {
-          box.innerHTML = '<div style="font-size:12.5px; color:#9ca3af;">No website chat conversations yet.</div>';
+          box.innerHTML = '<div style="font-size:12.5px; color:#6B7280;">No website chat conversations yet.</div>';
           return;
         }
 
@@ -522,9 +522,9 @@ async function loadClients() {
           let followUpHtml = '';
           if (c.outcome === 'unbooked_lead') {
             if (!c.contactEmail) {
-              followUpHtml = `<div style="margin-top:8px; font-size:12px; color:#9ca3af;">No email captured, so a follow-up can't be drafted for this visitor.</div>`;
+              followUpHtml = `<div style="margin-top:8px; font-size:12px; color:#6B7280;">No email captured, so a follow-up can't be drafted for this visitor.</div>`;
             } else if (c.followUpStatus === 'none') {
-              followUpHtml = `<div style="margin-top:8px; font-size:12px; color:#9ca3af;">Drafting a follow-up message... check back in a moment.</div>`;
+              followUpHtml = `<div style="margin-top:8px; font-size:12px; color:#6B7280;">Drafting a follow-up message... check back in a moment.</div>`;
             } else {
               const isApproved = c.followUpStatus === 'approved';
               const isSent = c.followUpStatus === 'sent';
@@ -738,11 +738,11 @@ async function loadClients() {
   });
 
   const OUTREACH_STATUS_LABELS = {
-    none: '⏳ Not due yet',
-    no_email: '⚠️ No email on file',
-    drafted: '📝 Client is reviewing a draft',
-    approved: '✅ Approved by client, not sent yet',
-    sent: '✔️ Sent',
+    none: 'Not due yet',
+    no_email: 'No email on file',
+    drafted: 'Client is reviewing a draft',
+    approved: 'Approved by client, not sent yet',
+    sent: 'Sent',
   };
 
   document.querySelectorAll('.get-customer-link-btn').forEach((btn) => {
@@ -863,7 +863,7 @@ async function loadClients() {
         const pastCustomers = await res.json();
 
         if (!Array.isArray(pastCustomers) || pastCustomers.length === 0) {
-          box.innerHTML = '<div style="font-size:12.5px; color:#9ca3af;">This client hasn\'t uploaded any past customers yet.</div>';
+          box.innerHTML = '<div style="font-size:12.5px; color:#6B7280;">This client hasn\'t uploaded any past customers yet.</div>';
           return;
         }
 

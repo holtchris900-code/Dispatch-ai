@@ -9,53 +9,60 @@
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,500;0,9..144,600;1,9..144,500&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
+/* Direction C tokens -- same values as public/styles.css */
 :root {
-  --bg: #0b0d10;
-  --surface: #15181d;
-  --surface-2: #1c2026;
-  --surface-line: #262b32;
-  --fg: #efe9dd;
-  --muted: #8e95a0;
-  --accent: #e3a855;
-  color-scheme: dark;
+  --bg: #FFFFFF;
+  --surface: #F7F8FA;
+  --border: #E4E7EC;
+  --text: #0B0D12;
+  --text-muted: #4A5160;
+  --accent: #2F5BFF;
+  --accent-hover: #2449D8;
+  color-scheme: light;
 }
 * { box-sizing: border-box; }
 html, body { background: var(--bg); }
 body {
-  color: var(--fg);
+  color: var(--text);
   font-family: "Inter", system-ui, sans-serif;
   margin: 0;
   -webkit-font-smoothing: antialiased;
   line-height: 1.6;
 }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .wrap { max-width: 760px; margin: 0 auto; padding: 0 20px 60px; }
-h1, h2 { font-family: "Fraunces", Georgia, serif; font-weight: 500; letter-spacing: -0.01em; }
-em.accent { font-style: normal; color: var(--accent); }
-header { display: flex; align-items: center; justify-content: space-between; padding: 22px 0; border-bottom: 1px solid var(--surface-line); margin-bottom: 36px; }
-.logo { font-family: "Fraunces", serif; font-size: 19px; font-weight: 500; text-decoration: none; color: var(--fg); letter-spacing: -0.01em; }
-.logo em { color: var(--accent); font-style: normal; }
-header a.back { color: var(--muted); text-decoration: none; font-size: 14px; }
-header a.back:hover { color: var(--fg); }
-h1 { font-size: 30px; margin: 0 0 6px; }
-.updated { color: var(--muted); font-size: 13px; margin-bottom: 36px; }
-h2 { font-size: 20px; margin: 36px 0 10px; color: var(--fg); }
-p, li { color: var(--muted); font-size: 15px; }
+h1, h2 { font-family: "Inter Tight", "Inter", sans-serif; font-weight: 700; letter-spacing: -0.02em; color: var(--text); }
+header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--border); margin-bottom: 36px; }
+.logo { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; font-family: "Inter Tight", "Inter", sans-serif; font-size: 19px; font-weight: 700; letter-spacing: -0.02em; text-decoration: none; color: var(--text); }
+.logo-mark { width: 22px; height: 22px; border-radius: 6px; background: var(--accent); flex-shrink: 0; }
+header a.back { display: inline-flex; align-items: center; min-height: 44px; color: var(--text-muted); text-decoration: none; font-size: 14px; font-weight: 500; }
+header a.back:hover { color: var(--text); }
+h1 { font-size: 36px; line-height: 1.1; letter-spacing: -0.03em; margin: 0 0 6px; }
+.updated { color: var(--text-muted); font-size: 13.5px; margin-bottom: 36px; }
+h2 { font-size: 21px; margin: 36px 0 10px; }
+h3 { font-family: "Inter", sans-serif; font-size: 15.5px; font-weight: 600; color: var(--text); margin: 18px 0 6px; }
+em.accent { font-style: normal; color: inherit; }
+p, li { color: var(--text-muted); font-size: 15.5px; }
 ul, ol { padding-left: 22px; }
 li { margin-bottom: 8px; }
 a { color: var(--accent); text-decoration: none; }
-a:hover { text-decoration: underline; }
-.callout { background: var(--surface-2); border: 1px solid var(--surface-line); border-radius: 10px; padding: 14px 18px; margin: 20px 0; font-size: 13.5px; color: var(--muted); }
-.callout b { color: var(--fg); }
-footer { padding: 30px 0 10px; border-top: 1px solid var(--surface-line); margin-top: 50px; font-size: 12.5px; color: var(--muted); }
+a:hover { color: var(--accent-hover); text-decoration: underline; }
+table { width: 100%; border-collapse: collapse; margin: 14px 0 20px; font-size: 14px; }
+th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); color: var(--text-muted); vertical-align: top; }
+th { color: var(--text); font-weight: 600; }
+.callout { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px 18px; margin: 20px 0; font-size: 14px; color: var(--text-muted); }
+.callout b { color: var(--text); }
+footer { padding: 30px 0 10px; border-top: 1px solid var(--border); margin-top: 50px; font-size: 13px; color: var(--text-muted); }
 footer a { color: var(--accent); }
+@media (max-width: 600px) { h1 { font-size: 30px; } }
 </style>
 </head>
 <body>
 <div class="wrap">
   <header>
-    <a class="logo" href="/">Dispatch<em>AI</em></a>
+    <a class="logo" href="/"><span class="logo-mark" aria-hidden="true"></span>Dispatch AI</a>
     <a class="back" href="/">&larr; Back to home</a>
   </header>
 
