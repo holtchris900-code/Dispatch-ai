@@ -7,13 +7,13 @@
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&family=Fraunces:opsz,wght@9..144,500;9..144,600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
 <div class="wrap">
   <header>
-    <span class="logo">Dispatch<span>AI</span></span>
+    <span class="logo"><span class="logo-mark" aria-hidden="true"></span>Dispatch AI</span>
   </header>
 
   <section style="padding: 40px 0; max-width: 760px;">
@@ -33,13 +33,13 @@
       </div>
       <p style="color:var(--ink-soft); font-size:14px; margin-top:6px;">Everything about your Dispatch AI account, in one place.</p>
 
-      <div id="notLiveBanner" style="display:none; margin-top:18px; padding:14px 16px; border-radius:10px; background:#2e2512; border:1px solid #4a3a20; font-size:13.5px; color:#e8b86d;">
-        <strong>You're not live yet</strong> — set up your phone agent below to start taking real calls. <a href="#phoneSection" style="color:#e8b86d; font-weight:600; text-decoration:underline;">Jump to this step →</a>
+      <div id="notLiveBanner" style="display:none; margin-top:18px; padding:14px 16px; border-radius:10px; background:#FEF0C7; border:1px solid #4a3a20; font-size:13.5px; color:#B54708;">
+        <strong>You're not live yet</strong> — set up your phone agent below to start taking real calls. <a href="#phoneSection" style="color:#B54708; font-weight:600; text-decoration:underline;">Jump to this step →</a>
       </div>
 
-      <div id="cancelledBox" style="display:none; margin-top:20px; padding:16px; border-radius:10px; background:#341717; border:1px solid #4a2020;">
-        <div style="font-weight:600; color:#e88888; margin-bottom:8px;">⚠️ Your subscription is cancelled</div>
-        <p style="font-size:13.5px; color:#e88888; margin:0 0 12px;">Resubscribe any time to bring your AI agent back online.</p>
+      <div id="cancelledBox" style="display:none; margin-top:20px; padding:16px; border-radius:10px; background:#FEE4E2; border:1px solid #4a2020;">
+        <div style="font-weight:600; color:#B42318; margin-bottom:8px;">Your subscription is cancelled</div>
+        <p style="font-size:13.5px; color:#B42318; margin:0 0 12px;">Resubscribe any time to bring your AI agent back online.</p>
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
           <button class="btn btn-secondary resub-btn" data-plan="solo">Resubscribe — Solo</button>
           <button class="btn btn-secondary resub-btn" data-plan="starter">Resubscribe — Starter</button>
@@ -50,8 +50,8 @@
 
       <div id="paidSections" style="display:none;">
 
-        <div id="pendingEditNote" style="display:none; margin-top:20px; padding:14px; border-radius:10px; background:#152a3c; border:1px solid #1e3a52; font-size:13.5px; color:#7fb8e8;">
-          📝 Your last script edit is awaiting a quick review before it goes live -- you'll keep the current script until then.
+        <div id="pendingEditNote" style="display:none; margin-top:20px; padding:14px; border-radius:10px; background:#EEF2FF; border:1px solid #1e3a52; font-size:13.5px; color:#2449D8;">
+          Your last script edit is awaiting a quick review before it goes live -- you'll keep the current script until then.
         </div>
         <div class="section-block" id="phoneSection">
           <h2>Your phone agent</h2>
@@ -133,7 +133,7 @@
           <div id="billingResult" style="margin-top:10px; font-size:13px; display:none;"></div>
 
           <div id="moneyBackBlock" style="margin-top:14px; display:none;">
-            <button class="btn btn-secondary" id="moneyBackBtn" style="border-color:#e88888; color:#e88888;">Request a refund (30-day guarantee)</button>
+            <button class="btn btn-secondary" id="moneyBackBtn" style="border-color:#B42318; color:#B42318;">Request a refund (30-day guarantee)</button>
             <div id="moneyBackHint" class="section-hint" style="margin-top:6px;"></div>
             <div id="moneyBackResult" style="margin-top:10px; font-size:13px; display:none;"></div>
           </div>
@@ -201,11 +201,11 @@
   .section-block { margin-top: 26px; padding-top: 22px; border-top: 1px solid var(--line); }
   .section-block h2 { font-size: 17px; margin: 0 0 6px; }
   .section-hint { font-size: 13px; color: var(--ink-soft); margin: 0 0 10px; }
-  .status-draft { background: #2e2512; color: #e8b86d; }
-  .status-approved { background: #163322; color: #6fcf8e; }
-  .status-generating { background: #152a3c; color: #7fb8e8; }
-  .status-paid { background: #152a3c; color: #7fb8e8; }
-  .status-cancelled { background: #341717; color: #e88888; }
+  .status-draft { background: #FEF0C7; color: #B54708; }
+  .status-approved { background: #DCFAE6; color: #067647; }
+  .status-generating { background: #EEF2FF; color: #2449D8; }
+  .status-paid { background: #EEF2FF; color: #2449D8; }
+  .status-cancelled { background: #FEE4E2; color: #B42318; }
 
   /* Spreadsheet-style tables for Upcoming appointments & Customer jobs --
      a real grid of rows/columns rather than stacked cards, wrapped in a
@@ -219,7 +219,7 @@
   .data-table tbody tr:last-child td { border-bottom: none; }
   .data-table tr.group-row td { background: var(--surface); font-weight: 600; color: var(--ink-soft); font-size: 12px; padding: 6px 10px; }
   .data-table input.job-field, .data-table select.job-field, .data-table textarea.job-field { width: 100%; min-width: 110px; padding: 5px 6px; border-radius: 6px; border: 1px solid var(--line); font-size: 12px; box-sizing: border-box; font-family: inherit; }
-  .data-table textarea.job-field { min-height: 42px; resize: vertical; }
+  .data-table textarea.job-field { min-height: 44px; resize: vertical; }
 </style>
 
 <script>
@@ -230,11 +230,11 @@ const mainState = document.getElementById('mainState');
 
 const PLAN_MINUTES = { solo: 150, starter: 400, growth: 1000 };
 const OUTCOME_LABELS = {
-  booked: '✅ Booked',
-  unbooked_lead: '🟠 Unbooked lead',
-  resolved_question: '💬 Question answered',
-  unclear: '⏳ Not reviewed yet',
-  unclassified: '⏳ Not reviewed yet',
+  booked: 'Booked',
+  unbooked_lead: 'Unbooked lead',
+  resolved_question: 'Question answered',
+  unclear: 'Not reviewed yet',
+  unclassified: 'Not reviewed yet',
 };
 
 function escapeAttr(str) {
@@ -326,7 +326,7 @@ function render(data) {
   }
 
   document.getElementById('reviewLinkInput').value = data.reviewLink || '';
-  document.getElementById('serviceM8KeyStatus').textContent = data.hasServiceM8Key ? 'Connected ✅' : 'Not connected yet';
+  document.getElementById('serviceM8KeyStatus').textContent = data.hasServiceM8Key ? 'Connected' : 'Not connected yet';
 
   const widgetSnippet = '<script src="' + window.location.origin + '/widget.js" data-client-id="' + data.id +
     '" data-company-name="' + escapeAttr(data.companyName) + '" data-label="Chat with us"><' + '/script>';
@@ -362,7 +362,7 @@ function renderHostedPage(data) {
     const siteUrl = window.location.origin + '/site/' + data.hostedPageSlug;
     hint.textContent = "Live -- share this link anywhere you'd normally share a website.";
     box.innerHTML =
-      '<div style="font-size:13.5px; margin-bottom:8px;"><a href="' + escapeAttr(siteUrl) + '" target="_blank" style="color:var(--accent); font-weight:600;">' + escapeAttr(siteUrl) + '</a></div>' +
+      '<div style="font-size:13.5px; margin-bottom:8px;"><a href="' + escapeAttr(siteUrl) + '" target="_blank" style="color:var(--accent); font-weight:600; display:inline-flex; align-items:center; min-height:44px; overflow-wrap:anywhere;">' + escapeAttr(siteUrl) + '</a></div>' +
       '<button class="btn btn-secondary" id="disableHostedBtn">Turn off</button>';
     const btn = document.getElementById('disableHostedBtn');
     if (btn) btn.addEventListener('click', async () => {
@@ -400,7 +400,7 @@ function setupOnCallNumber(data) {
     btn.disabled = false;
     resultBox.style.display = 'block';
     resultBox.innerHTML = result.error
-      ? '<span style="color:#e88888;">' + escapeAttr(result.error) + '</span>'
+      ? '<span style="color:#B42318;">' + escapeAttr(result.error) + '</span>'
       : '<span style="color:#7fd1a0;">Saved -- your AI will use this from the next call.</span>';
   });
 }
@@ -420,10 +420,10 @@ function renderPhone(data) {
       resultBox.textContent = 'Creating phone agent...';
       const data2 = await api('/create-phone-agent', { method: 'POST' });
       if (data2.demoMode) {
-        resultBox.innerHTML = '<span style="color:#e8b86d;">' + escapeAttr(data2.message) + '</span>';
+        resultBox.innerHTML = '<span style="color:#B54708;">' + escapeAttr(data2.message) + '</span>';
         btn.disabled = false;
       } else if (data2.error) {
-        resultBox.innerHTML = '<span style="color:#e88888;">' + escapeAttr(data2.error) + '</span>';
+        resultBox.innerHTML = '<span style="color:#B42318;">' + escapeAttr(data2.error) + '</span>';
         btn.disabled = false;
       } else {
         load();
@@ -449,7 +449,7 @@ function renderPhone(data) {
     const ukWideNote = String(data.retellPhoneNumber).indexOf('+443') === 0
       ? '<p class="section-hint" style="margin:-4px 0 10px;">This is a UK-wide 03 number. It costs callers the same as calling a normal landline, and it\'s included in most mobile and landline minutes.</p>'
       : '';
-    box.innerHTML = '<div style="font-size:13.5px; font-weight:600; margin-bottom:8px;">📞 Live number: ' + escapeAttr(data.retellPhoneNumber) + '</div>' + ukWideNote + forwardingHtml;
+    box.innerHTML = '<div style="font-size:13.5px; font-weight:600; margin-bottom:8px;">Live number: ' + escapeAttr(data.retellPhoneNumber) + '</div>' + ukWideNote + forwardingHtml;
   }
 }
 
@@ -464,12 +464,12 @@ function renderNumberSetup(box, data) {
   );
   if (onItsWay) {
     box.innerHTML =
-      '<div style="font-size:13.5px; font-weight:600; margin-bottom:6px;">📞 Your number is on its way</div>' +
+      '<div style="font-size:13.5px; font-weight:600; margin-bottom:6px;">Your number is on its way</div>' +
       '<p class="section-hint" style="margin:0;">Thanks -- your business details are with our phone provider for checking. It\'s usually approved within a working day or two. We\'ll email you as soon as your number is live, and it will appear here.</p>';
     return;
   }
   const failedNote = setup && setup.status === 'failed'
-    ? '<div style="font-size:13px; color:#e88888; margin-bottom:10px;">Our phone provider couldn\'t approve your details last time -- usually because the photo was blurry or the name or address didn\'t match. Please check them and send them again.</div>'
+    ? '<div style="font-size:13px; color:#B42318; margin-bottom:10px;">Our phone provider couldn\'t approve your details last time -- usually because the photo was blurry or the name or address didn\'t match. Please check them and send them again.</div>'
     : '';
   const field = (id, label, attrs) =>
     '<label for="' + id + '" style="display:block; font-size:12.5px; color:var(--ink-soft); margin:10px 0 4px;">' + label + '</label>' +
@@ -502,7 +502,7 @@ function renderNumberSetup(box, data) {
     const value = (id) => document.getElementById(id).value.trim();
     const showError = (msg) => {
       resultBox.style.display = 'block';
-      resultBox.innerHTML = '<span style="color:#e88888;">' + escapeAttr(msg) + '</span>';
+      resultBox.innerHTML = '<span style="color:#B42318;">' + escapeAttr(msg) + '</span>';
     };
     let website = value('nvWebsite');
     if (website && !/^https?:\/\//i.test(website)) website = 'https://' + website;
@@ -614,11 +614,11 @@ function renderCalendar(data) {
   }
   if (data.googleCalendarNeedsReconnect) {
     box.innerHTML =
-      '<div style="font-size:13px; color:#e88888; margin-bottom:8px;">⚠️ Your calendar connection needs to be reconnected.</div>' +
+      '<div style="font-size:13px; color:#B42318; margin-bottom:8px;">Your calendar connection needs to be reconnected.</div>' +
       '<a class="btn btn-secondary" href="/api/client-portal/' + token + '/google-calendar/connect">Reconnect Google Calendar</a>';
   } else if (data.googleCalendarConnectedAt) {
     box.innerHTML =
-      '<div style="font-size:13.5px; font-weight:600; margin-bottom:6px;">✅ Connected' + (data.googleCalendarEmail ? ' as ' + escapeAttr(data.googleCalendarEmail) : '') + '</div>' +
+      '<div style="font-size:13.5px; font-weight:600; margin-bottom:6px;">Connected' + (data.googleCalendarEmail ? ' as ' + escapeAttr(data.googleCalendarEmail) : '') + '</div>' +
       '<button class="btn btn-secondary" id="disconnectCalBtn">Disconnect</button>';
     document.getElementById('disconnectCalBtn').addEventListener('click', async () => {
       if (!confirm('Disconnect Google Calendar? Your AI widget will go back to collecting booking details manually.')) return;
@@ -642,18 +642,18 @@ function renderUsage(data) {
   const used = data.usageMinutesThisPeriod || 0;
   const percent = Math.min(100, Math.round((used / includedMinutes) * 100));
   const overMinutes = Math.max(0, used - includedMinutes);
-  const barColor = overMinutes > 0 ? '#e88888' : percent >= 80 ? '#e8b86d' : '#6fcf8e';
+  const barColor = overMinutes > 0 ? '#B42318' : percent >= 80 ? '#B54708' : '#067647';
   box.innerHTML =
     '<div style="font-size:13.5px; font-weight:600; margin-bottom:6px;">' + used + ' / ' + includedMinutes + ' minutes used this billing period</div>' +
     '<div style="background:var(--line); border-radius:6px; height:8px; overflow:hidden;">' +
     '<div style="width:' + percent + '%; background:' + barColor + '; height:100%;"></div></div>' +
-    (overMinutes > 0 ? '<div style="font-size:12.5px; color:#e88888; margin-top:4px;">' + overMinutes + ' minute(s) over -- billed automatically.</div>' : '');
+    (overMinutes > 0 ? '<div style="font-size:12.5px; color:#B42318; margin-top:4px;">' + overMinutes + ' minute(s) over -- billed automatically.</div>' : '');
 }
 const ANALYTICS_CHART_DAYS = 14;
 const OUTCOME_CHART_META = {
-  booked: { label: 'Booked', color: '#6fcf8e' },
-  unbooked_lead: { label: 'Unbooked lead', color: '#e8b86d' },
-  resolved_question: { label: 'Question answered', color: '#7fb8e8' },
+  booked: { label: 'Booked', color: '#067647' },
+  unbooked_lead: { label: 'Unbooked lead', color: '#B54708' },
+  resolved_question: { label: 'Question answered', color: '#2449D8' },
   not_reviewed: { label: 'Not reviewed yet', color: 'var(--ink-faint)' },
 };
 
@@ -763,12 +763,12 @@ function renderAnalytics(data) {
     '<div style="font-size:12.5px; font-weight:600; color:var(--ink-soft); margin-bottom:6px;">Calls per day</div>' +
     stackedBarChartSvg(
       dayKeys,
-      [{ key: 'handled', color: '#6fcf8e' }, { key: 'missed', color: '#e88888' }],
+      [{ key: 'handled', color: '#067647' }, { key: 'missed', color: '#B42318' }],
       [handledCallCounts, missedCallCounts]
     ) +
     '<div style="display:flex; gap:14px; margin-top:6px; font-size:12px; color:var(--ink-soft);">' +
-    '<span><span style="display:inline-block; width:9px; height:9px; border-radius:2px; background:#6fcf8e; margin-right:5px;"></span>Handled</span>' +
-    '<span><span style="display:inline-block; width:9px; height:9px; border-radius:2px; background:#e88888; margin-right:5px;"></span>Missed (text-back sent)</span>' +
+    '<span><span style="display:inline-block; width:9px; height:9px; border-radius:2px; background:#067647; margin-right:5px;"></span>Handled</span>' +
+    '<span><span style="display:inline-block; width:9px; height:9px; border-radius:2px; background:#B42318; margin-right:5px;"></span>Missed (text-back sent)</span>' +
     '</div></div>';
 
   const outcomeCounts = { booked: 0, unbooked_lead: 0, resolved_question: 0, not_reviewed: 0 };
@@ -801,7 +801,7 @@ function renderAnalytics(data) {
 
 function statTile(label, value, sublabel) {
   return '<div style="background:var(--surface); border:1px solid var(--line); border-radius:10px; padding:12px 14px;">' +
-    '<div style="font-size:21px; font-weight:800; font-family:\'Plus Jakarta Sans\', sans-serif; color:var(--ink);">' + value + '</div>' +
+    '<div style="font-size:21px; font-weight:700; font-family:\'Inter Tight\', sans-serif; color:var(--ink);">' + value + '</div>' +
     '<div style="font-size:12px; color:var(--ink-soft); margin-top:2px;">' + label + ' &middot; ' + sublabel + '</div></div>';
 }
 
@@ -870,11 +870,11 @@ function renderConversations(conversations) {
       btn.textContent = 'Sending...';
       const data = await api('/conversations/' + id + '/follow-up/send', { method: 'POST' });
       if (data.demoMode) {
-        resultBox.innerHTML = '<span style="color:#e8b86d;">' + escapeAttr(data.message) + '</span>';
+        resultBox.innerHTML = '<span style="color:#B54708;">' + escapeAttr(data.message) + '</span>';
         btn.disabled = false;
         btn.textContent = 'Send now';
       } else if (data.error) {
-        resultBox.innerHTML = '<span style="color:#e88888;">' + escapeAttr(data.error) + '</span>';
+        resultBox.innerHTML = '<span style="color:#B42318;">' + escapeAttr(data.error) + '</span>';
         btn.disabled = false;
         btn.textContent = 'Send now';
       } else {
@@ -894,11 +894,11 @@ document.getElementById('saveScriptBtn').addEventListener('click', async () => {
   const data = await api('/script', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ script }) });
   resultBox.style.display = 'block';
   if (data.error) {
-    resultBox.innerHTML = '<span style="color:#e88888;">' + escapeAttr(data.error) + '</span>';
+    resultBox.innerHTML = '<span style="color:#B42318;">' + escapeAttr(data.error) + '</span>';
   } else if (data.autoApplied) {
-    resultBox.innerHTML = '<span style="color:#6fcf8e;">Saved and live.</span>';
+    resultBox.innerHTML = '<span style="color:#067647;">Saved and live.</span>';
   } else {
-    resultBox.innerHTML = '<span style="color:#e8b86d;">Saved -- this edit needs a quick review before it goes live. You\'ll keep your current script until then.</span>';
+    resultBox.innerHTML = '<span style="color:#B54708;">Saved -- this edit needs a quick review before it goes live. You\'ll keep your current script until then.</span>';
   }
   btn.disabled = false;
   btn.textContent = 'Save edits';
@@ -911,11 +911,11 @@ document.getElementById('manageBillingBtn').addEventListener('click', async () =
   resultBox.textContent = 'Generating link...';
   const data = await api('/portal', { method: 'POST' });
   if (data.demoMode) {
-    resultBox.innerHTML = '<span style="color:#e8b86d;">' + escapeAttr(data.message) + '</span>';
+    resultBox.innerHTML = '<span style="color:#B54708;">' + escapeAttr(data.message) + '</span>';
   } else if (data.url) {
     window.location.href = data.url;
   } else {
-    resultBox.innerHTML = '<span style="color:#e88888;">Something went wrong generating the link.</span>';
+    resultBox.innerHTML = '<span style="color:#B42318;">Something went wrong generating the link.</span>';
   }
 });
 
@@ -930,14 +930,14 @@ document.getElementById('moneyBackBtn').addEventListener('click', async () => {
   const data = await api('/refund-guarantee', { method: 'POST' });
   btn.disabled = false;
   if (data.demoMode) {
-    resultBox.innerHTML = '<span style="color:#e8b86d;">' + escapeAttr(data.message) + '</span>';
+    resultBox.innerHTML = '<span style="color:#B54708;">' + escapeAttr(data.message) + '</span>';
   } else if (data.error) {
-    resultBox.innerHTML = '<span style="color:#e88888;">' + escapeAttr(data.error) + '</span>';
+    resultBox.innerHTML = '<span style="color:#B42318;">' + escapeAttr(data.error) + '</span>';
   } else if (data.refunded) {
-    resultBox.innerHTML = '<span style="color:#6fcf8e;">Refund issued and subscription cancelled. A confirmation has been sent to your email.</span>';
+    resultBox.innerHTML = '<span style="color:#067647;">Refund issued and subscription cancelled. A confirmation has been sent to your email.</span>';
     load();
   } else {
-    resultBox.innerHTML = '<span style="color:#e88888;">Something went wrong issuing the refund.</span>';
+    resultBox.innerHTML = '<span style="color:#B42318;">Something went wrong issuing the refund.</span>';
   }
 });
 
@@ -950,11 +950,11 @@ document.querySelectorAll('.resub-btn').forEach((btn) => {
       method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ plan: btn.dataset.plan }),
     });
     if (data.demoMode) {
-      resultBox.innerHTML = '<span style="color:#e8b86d;">' + escapeAttr(data.message) + '</span>';
+      resultBox.innerHTML = '<span style="color:#B54708;">' + escapeAttr(data.message) + '</span>';
     } else if (data.url) {
       window.location.href = data.url;
     } else {
-      resultBox.innerHTML = '<span style="color:#e88888;">Something went wrong generating the link.</span>';
+      resultBox.innerHTML = '<span style="color:#B42318;">Something went wrong generating the link.</span>';
     }
   });
 });
@@ -973,7 +973,7 @@ document.getElementById('saveReviewLinkBtn').addEventListener('click', async () 
   btn.textContent = 'Saving...';
   await api('/review-link', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ reviewLink }) });
   resultBox.style.display = 'block';
-  resultBox.innerHTML = '<span style="color:#6fcf8e;">Saved.</span>';
+  resultBox.innerHTML = '<span style="color:#067647;">Saved.</span>';
   btn.disabled = false;
   btn.textContent = 'Save review link';
 });
@@ -986,11 +986,11 @@ document.getElementById('saveServiceM8KeyBtn').addEventListener('click', async (
   const data = await api('/service-m8', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ serviceM8ApiKey }) });
   resultBox.style.display = 'block';
   if (data.error) {
-    resultBox.innerHTML = '<span style="color:#e88888;">' + escapeAttr(data.error) + '</span>';
+    resultBox.innerHTML = '<span style="color:#B42318;">' + escapeAttr(data.error) + '</span>';
   } else {
-    resultBox.innerHTML = '<span style="color:#6fcf8e;">Saved.</span>';
+    resultBox.innerHTML = '<span style="color:#067647;">Saved.</span>';
     document.getElementById('serviceM8KeyInput').value = '';
-    document.getElementById('serviceM8KeyStatus').textContent = data.hasServiceM8Key ? 'Connected ✅' : 'Not connected yet';
+    document.getElementById('serviceM8KeyStatus').textContent = data.hasServiceM8Key ? 'Connected' : 'Not connected yet';
   }
   btn.disabled = false;
   btn.textContent = 'Save ServiceM8 key';
@@ -1004,11 +1004,11 @@ document.getElementById('regenerateBtn').addEventListener('click', async () => {
     const newUrl = window.location.pathname + '?token=' + data.token;
     window.history.replaceState(null, '', newUrl);
     resultBox.style.display = 'block';
-    resultBox.innerHTML = '<span style="color:#6fcf8e;">Done -- this page now uses your new link. Update any bookmark to this new address.</span>';
+    resultBox.innerHTML = '<span style="color:#067647;">Done -- this page now uses your new link. Update any bookmark to this new address.</span>';
     load();
   } else {
     resultBox.style.display = 'block';
-    resultBox.innerHTML = '<span style="color:#e88888;">Something went wrong.</span>';
+    resultBox.innerHTML = '<span style="color:#B42318;">Something went wrong.</span>';
   }
 });
 
@@ -1160,7 +1160,7 @@ function renderAppointments(data) {
         await api('/appointments/' + id + '/cancel', { method: 'POST' });
         load();
       } catch (err) {
-        resultEl.innerHTML = '<span style="color:#e88888;">Something went wrong -- try again.</span>';
+        resultEl.innerHTML = '<span style="color:#B42318;">Something went wrong -- try again.</span>';
         btn.disabled = false;
       }
     });
@@ -1181,7 +1181,7 @@ function renderAppointments(data) {
       const startTime = box.querySelector('.appt-new-time[data-id="' + id + '"]').value;
       const resultEl = box.querySelector('.appt-result[data-id="' + id + '"]');
       if (!date || !startTime) {
-        resultEl.innerHTML = '<span style="color:#e88888;">Pick a date and time first.</span>';
+        resultEl.innerHTML = '<span style="color:#B42318;">Pick a date and time first.</span>';
         return;
       }
       btn.disabled = true;
@@ -1191,16 +1191,16 @@ function renderAppointments(data) {
           method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ date, startTime }),
         });
         if (result.conflict) {
-          resultEl.innerHTML = '<span style="color:#e88888;">That time is already taken -- try a different one.</span>';
+          resultEl.innerHTML = '<span style="color:#B42318;">That time is already taken -- try a different one.</span>';
           btn.disabled = false;
         } else if (result.error) {
-          resultEl.innerHTML = '<span style="color:#e88888;">' + escapeAttr(result.error) + '</span>';
+          resultEl.innerHTML = '<span style="color:#B42318;">' + escapeAttr(result.error) + '</span>';
           btn.disabled = false;
         } else {
           load();
         }
       } catch (err) {
-        resultEl.innerHTML = '<span style="color:#e88888;">Something went wrong -- try again.</span>';
+        resultEl.innerHTML = '<span style="color:#B42318;">Something went wrong -- try again.</span>';
         btn.disabled = false;
       }
     });
@@ -1309,13 +1309,13 @@ function downloadJobsCsv(jobs) {
           await load();
           var note = document.createElement('div');
           note.className = 'add-form-result';
-          note.style.color = '#6fcf8e';
+          note.style.color = '#067647';
           note.style.margin = '0 0 12px';
           note.textContent = typeof savedMessage === 'function' ? savedMessage(out) : savedMessage;
           form.parentNode.insertBefore(note, form);
           setTimeout(function () { note.remove(); }, 5000);
         } catch (err) {
-          result.style.color = '#e88888';
+          result.style.color = '#B42318';
           result.textContent = err.message || 'Something went wrong. Please try again.';
         } finally {
           submit.disabled = false; submit.textContent = label;

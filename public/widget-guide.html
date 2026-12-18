@@ -7,12 +7,12 @@
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&family=Fraunces:opsz,wght@9..144,500;9..144,600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/styles.css">
 <style>
   .platform-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin: 24px 0; }
   .platform-tab {
-    padding: 10px 18px; border-radius: 999px; border: 1px solid var(--line);
+    min-height: 44px; padding: 0 18px; border-radius: 999px; border: 1px solid var(--line);
     background: var(--paper); color: var(--ink); font-size: 14px; font-weight: 600;
     cursor: pointer; font-family: inherit;
   }
@@ -40,7 +40,7 @@
 <body>
 <div class="wrap">
   <header>
-    <a class="logo" href="/">Dispatch<span>AI</span></a>
+    <a class="logo" href="/"><span class="logo-mark" aria-hidden="true"></span>Dispatch AI</a>
     <nav>
       <a href="/client-login">Client portal</a>
     </nav>

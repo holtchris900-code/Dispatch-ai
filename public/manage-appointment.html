@@ -7,13 +7,13 @@
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&family=Fraunces:opsz,wght@9..144,500;9..144,600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
 <div class="wrap">
   <header>
-    <span class="logo">Dispatch<span>AI</span></span>
+    <span class="logo"><span class="logo-mark" aria-hidden="true"></span>Dispatch AI</span>
   </header>
 
   <section style="padding: 40px 0; max-width: 560px;">
@@ -34,7 +34,7 @@
     <div id="mainState" style="display:none;">
       <h1 style="font-size:24px; margin:0;" id="companyTitle">Your appointment</h1>
       <div class="section-block" style="margin-top:20px; padding-top:0; border-top:none;">
-        <div style="font-size:18px; font-weight:700; font-family:'Plus Jakarta Sans', sans-serif;" id="apptWhen"></div>
+        <div style="font-size:18px; font-weight:700; font-family:'Inter Tight', sans-serif;" id="apptWhen"></div>
         <div style="font-size:13.5px; color:var(--ink-soft); margin-top:4px;" id="apptDescription"></div>
         <div style="font-size:13.5px; color:var(--ink-soft); margin-top:4px;" id="apptAddress"></div>
       </div>
@@ -79,7 +79,7 @@
   .section-block h2 { font-size: 17px; margin: 0 0 6px; }
   .section-hint { font-size: 13px; color: var(--ink-soft); margin: 0 0 10px; }
   .field { display: block; font-size: 13px; color: var(--ink-soft); margin: 0 0 12px; }
-  .field input, .field textarea { display: block; width: 100%; box-sizing: border-box; margin-top: 5px; padding: 10px; border-radius: 6px; border: 1px solid var(--line); background: rgba(255,255,255,0.06); color: inherit; font-size: 16px; font-family: inherit; }
+  .field input, .field textarea { display: block; width: 100%; box-sizing: border-box; margin-top: 5px; padding: 10px; border-radius: 6px; border: 1px solid var(--line); background: #FFFFFF; color: inherit; font-size: 16px; font-family: inherit; }
 </style>
 
 <script>
@@ -163,13 +163,13 @@ document.getElementById('cancelBtn').addEventListener('click', async () => {
     const res = await fetch('/api/appointment/' + token + '/cancel', { method: 'POST' });
     const data = await res.json();
     if (data.error) {
-      resultBox.innerHTML = '<span style="color:#e88888;">' + escapeAttr(data.error) + '</span>';
+      resultBox.innerHTML = '<span style="color:#B42318;">' + escapeAttr(data.error) + '</span>';
       btn.disabled = false;
     } else {
       load();
     }
   } catch (err) {
-    resultBox.innerHTML = '<span style="color:#e88888;">Something went wrong. Try again in a moment.</span>';
+    resultBox.innerHTML = '<span style="color:#B42318;">Something went wrong. Try again in a moment.</span>';
     btn.disabled = false;
   }
 });
@@ -181,7 +181,7 @@ document.getElementById('rescheduleBtn').addEventListener('click', async () => {
   const resultBox = document.getElementById('rescheduleResult');
   resultBox.style.display = 'block';
   if (!date || !startTime) {
-    resultBox.innerHTML = '<span style="color:#e88888;">Pick a date and time first.</span>';
+    resultBox.innerHTML = '<span style="color:#B42318;">Pick a date and time first.</span>';
     return;
   }
   btn.disabled = true;
@@ -192,18 +192,18 @@ document.getElementById('rescheduleBtn').addEventListener('click', async () => {
     });
     const data = await res.json();
     if (data.conflict) {
-      resultBox.innerHTML = '<span style="color:#e88888;">That time is already taken -- try a different one.</span>';
+      resultBox.innerHTML = '<span style="color:#B42318;">That time is already taken -- try a different one.</span>';
       btn.disabled = false;
     } else if (data.error) {
-      resultBox.innerHTML = '<span style="color:#e88888;">' + escapeAttr(data.error) + '</span>';
+      resultBox.innerHTML = '<span style="color:#B42318;">' + escapeAttr(data.error) + '</span>';
       btn.disabled = false;
     } else {
-      resultBox.innerHTML = '<span style="color:#6fcf8e;">Done -- your appointment has been moved.</span>';
+      resultBox.innerHTML = '<span style="color:#067647;">Done -- your appointment has been moved.</span>';
       load();
       btn.disabled = false;
     }
   } catch (err) {
-    resultBox.innerHTML = '<span style="color:#e88888;">Something went wrong. Try again in a moment.</span>';
+    resultBox.innerHTML = '<span style="color:#B42318;">Something went wrong. Try again in a moment.</span>';
     btn.disabled = false;
   }
 });
@@ -234,15 +234,15 @@ document.getElementById('detailsForm').addEventListener('submit', async (e) => {
     });
     const data = await res.json();
     if (data.error) {
-      resultBox.innerHTML = '<span style="color:#e88888;">' + escapeAttr(data.error) + '</span>';
+      resultBox.innerHTML = '<span style="color:#B42318;">' + escapeAttr(data.error) + '</span>';
     } else {
-      resultBox.innerHTML = '<span style="color:#6fcf8e;">' + (data.changed ? 'Saved -- the business has your corrected details.' : 'Nothing changed -- your details were already right.') + '</span>';
+      resultBox.innerHTML = '<span style="color:#067647;">' + (data.changed ? 'Saved -- the business has your corrected details.' : 'Nothing changed -- your details were already right.') + '</span>';
       document.getElementById('detailsForm').style.display = 'none';
       document.getElementById('editDetailsBtn').style.display = '';
       load();
     }
   } catch (err) {
-    resultBox.innerHTML = '<span style="color:#e88888;">Something went wrong. Try again in a moment.</span>';
+    resultBox.innerHTML = '<span style="color:#B42318;">Something went wrong. Try again in a moment.</span>';
   }
   btn.disabled = false;
 });

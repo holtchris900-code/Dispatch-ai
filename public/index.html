@@ -36,247 +36,266 @@
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,500;0,9..144,600;1,9..144,500&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-/* Layout concept: the page is mostly night. The sign-in card in the hero is
-   the one lit window in it, with a slow amber glow behind it -- everything
-   else stays quiet and card-based so that light reads as deliberate, the
-   way a porch light stands out on a dark street. */
+/* Direction C: clean, light, product-led. Same tokens as public/styles.css.
+   No gradients, glows or coloured shadows. */
 :root {
-  --bg: #0b0d10;
-  --surface: #15181d;
-  --surface-2: #1c2026;
-  --surface-line: #262b32;
-  --fg: #efe9dd;
-  --muted: #8e95a0;
-  --accent: #e3a855;
-  --accent-dim: #8a6a3a;
-  --accent-soft: rgba(227, 168, 85, 0.14);
-  --ok: #8fb37c;
-  --danger: #cf7a63;
-  color-scheme: dark;
+  --bg: #FFFFFF;
+  --surface: #F7F8FA;
+  --border: #E4E7EC;
+  --text: #0B0D12;
+  --text-muted: #4A5160;
+  --accent: #2F5BFF;
+  --accent-hover: #2449D8;
+  --accent-soft: #EEF2FF;
+  --success: #067647;
+  --success-bg: #DCFAE6;
+  --emergency: #B42318;
+  --emergency-bg: #FEE4E2;
+  --btn-secondary-bg: #F2F4F7;
+  --font-head: "Inter Tight", "Inter", system-ui, sans-serif;
+  --font-body: "Inter", system-ui, sans-serif;
+  /* older names used by inline styles on this page */
+  --fg: var(--text);
+  --muted: var(--text-muted);
+  color-scheme: light;
 }
 
 * { box-sizing: border-box; }
 html, body { background: var(--bg); }
 body {
-  color: var(--fg);
-  font-family: "Inter", system-ui, sans-serif;
+  color: var(--text);
+  font-family: var(--font-body);
   margin: 0;
   -webkit-font-smoothing: antialiased;
 }
-.wrap { max-width: 1120px; margin: 0 auto; padding-left: 20px; padding-right: 20px; }
-h1, h2, h3 { font-family: "Fraunces", Georgia, serif; font-weight: 500; letter-spacing: -0.01em; text-wrap: balance; margin: 0; }
-em.accent, .accent { font-style: italic; font-weight: 500; color: var(--accent); }
-p { line-height: 1.6; color: var(--muted); margin: 0; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.wrap { max-width: 1120px; margin: 0 auto; padding-left: 24px; padding-right: 24px; }
+h1, h2, h3 { font-family: var(--font-head); font-weight: 700; letter-spacing: -0.02em; margin: 0; color: var(--text); }
+h1, h2 { text-wrap: balance; }
+p { line-height: 1.6; color: var(--text-muted); margin: 0; }
 a { color: inherit; }
 ul { margin: 0; padding: 0; list-style: none; }
+.icon-svg { width: 18px; height: 18px; flex-shrink: 0; }
 
 header {
-  display: flex; align-items: center; justify-content: space-between;
-  padding-block: 20px;
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding-block: 12px; border-bottom: 1px solid var(--border);
 }
-.logo { font-family: "Fraunces", serif; font-size: 19px; font-weight: 500; text-decoration: none; color: var(--fg); letter-spacing: -0.01em; }
-.logo em { color: var(--accent); font-style: normal; }
-nav { display: flex; gap: 26px; align-items: center; }
-nav a { font-size: 13.5px; color: var(--muted); text-decoration: none; }
-nav a:hover { color: var(--fg); }
-nav a.nav-cta { color: #1a1104; background: var(--accent); padding: 8px 14px; border-radius: 9px; font-weight: 600; }
-nav a.nav-cta:hover { filter: brightness(1.08); color: #1a1104; }
-a.btn { display: inline-block; text-decoration: none; }
-@media (max-width: 600px) { nav a.nav-hide-sm { display: none; } nav { gap: 16px; } }
-.demo-prompts { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; }
+.logo { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; font-family: var(--font-head); font-size: 19px; font-weight: 700; letter-spacing: -0.02em; text-decoration: none; color: var(--text); }
+.logo-mark { width: 22px; height: 22px; border-radius: 6px; background: var(--accent); flex-shrink: 0; }
+nav { display: flex; gap: 4px; align-items: center; }
+nav a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 10px; font-size: 14px; font-weight: 500; color: var(--text-muted); text-decoration: none; }
+nav a:hover { color: var(--text); }
+nav a.nav-cta { color: #FFFFFF; background: var(--accent); padding: 0 16px; margin-left: 6px; font-weight: 600; }
+nav a.nav-cta:hover { background: var(--accent-hover); color: #FFFFFF; }
+a.btn { text-decoration: none; }
+@media (max-width: 600px) {
+  nav a.nav-hide-sm { display: none; }
+  nav a { padding: 0 10px; }
+  nav a.nav-cta { padding: 0 14px; margin-left: 2px; }
+  .wrap { padding-left: 16px; padding-right: 16px; }
+}
+
+/* One-tap emergency prompts under the demo chat */
+.demo-prompts { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 12px; }
 .demo-prompts[hidden] { display: none; }
-.demo-prompts-label { font-size: 12px; color: var(--muted); width: 100%; }
-.demo-prompt { background: transparent; color: var(--fg); border: 1px solid var(--surface-line); border-radius: 999px; padding: 6px 12px; font-size: 12.5px; font-family: inherit; cursor: pointer; }
-.demo-prompt:hover { border-color: var(--accent); }
+.demo-prompts-label { font-size: 13px; font-weight: 500; color: var(--text-muted); width: 100%; }
+.demo-prompt { min-height: 44px; background: var(--bg); color: var(--emergency); border: 1px solid #FECDCA; border-radius: 999px; padding: 0 14px; font-size: 13.5px; font-weight: 500; font-family: inherit; cursor: pointer; }
+.demo-prompt:hover { background: var(--emergency-bg); }
 
-.hero { overflow-x: clip; }
+/* Hero */
 .hero {
-  display: grid; grid-template-columns: 1.1fr 1fr; gap: 50px; align-items: start;
-  padding-block: clamp(20px, 5vw, 48px) 36px;
+  display: grid; grid-template-columns: 1.1fr 1fr; gap: 56px; align-items: start;
+  padding-block: clamp(32px, 6vw, 72px) 40px;
 }
-@media (max-width: 800px) { .hero { grid-template-columns: 1fr; gap: 32px; } }
+@media (max-width: 860px) { .hero { grid-template-columns: 1fr; gap: 32px; } }
 
-.eyebrow { font-size: 11.5px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--accent-dim); margin-bottom: 14px; }
-.hero h1 { font-size: clamp(30px, 4.6vw, 48px); line-height: 1.1; }
-.hero .sub { font-size: 16px; margin-top: 16px; max-width: 48ch; }
-.hero-links { display: flex; gap: 22px; margin-top: 22px; align-items: center; flex-wrap: wrap; }
-.text-link { font-size: 13.5px; color: var(--fg); text-decoration: none; border-bottom: 1px solid var(--surface-line); padding-bottom: 2px; }
-.text-link:hover { border-color: var(--accent); }
-.stat-strip { display: flex; gap: 26px; margin-top: 28px; flex-wrap: wrap; }
-.stat b { display: block; font-family: "Fraunces", serif; font-size: 19px; font-weight: 500; }
-.stat span { font-size: 12px; color: var(--muted); }
+.eyebrow { font-size: 13px; font-weight: 600; color: var(--accent); margin-bottom: 14px; }
+.hero h1 { font-size: clamp(38px, 5.4vw, 60px); line-height: 1.02; letter-spacing: -0.03em; }
+.hero .sub { font-size: 18px; margin-top: 18px; max-width: 46ch; }
+.hero-links { display: flex; gap: 8px 20px; margin-top: 28px; align-items: center; flex-wrap: wrap; }
+.text-link { display: inline-flex; align-items: center; min-height: 44px; font-size: 14.5px; font-weight: 500; color: var(--accent); text-decoration: none; }
+.text-link:hover { color: var(--accent-hover); text-decoration: underline; }
+.stat-strip { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; margin-top: 32px; padding-top: 24px; border-top: 1px solid var(--border); }
+.stat b { display: block; font-family: var(--font-head); font-size: 20px; font-weight: 700; letter-spacing: -0.02em; color: var(--text); }
+.stat span { font-size: 13px; color: var(--text-muted); }
 
-/* the lit window */
-.example-call {
-  position: relative; background: var(--surface); border: 1px solid var(--surface-line);
-  border-radius: 18px; padding: 30px 26px; isolation: isolate;
-  animation: fadeUp 0.7s ease 0.1s both;
-}
-.example-call::before {
-  content: ""; position: absolute; inset: -35% -35% auto -35%; height: 200px;
-  background: radial-gradient(closest-side, var(--accent-soft), transparent 70%);
-  z-index: -1; animation: glow 6s ease-in-out infinite;
-}
-@keyframes glow { 0%, 100% { opacity: 0.55; } 50% { opacity: 1; } }
-@keyframes fadeUp { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: translateY(0); } }
-.hero > .hero-copy { animation: fadeUp 0.7s ease both; }
-@media (prefers-reduced-motion: reduce) {
-  .example-call, .hero > .hero-copy { animation: none; }
-  .example-call::before { animation: none; }
-}
+/* Example call card */
+.example-call { background: var(--bg); border: 1px solid var(--border); border-radius: 16px; padding: 20px; box-shadow: 0 1px 2px rgba(16,24,40,0.05), 0 8px 24px rgba(16,24,40,0.06); }
+.call-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-bottom: 14px; margin-bottom: 14px; border-bottom: 1px solid var(--border); }
+.call-meta { display: inline-flex; align-items: center; gap: 8px; font-size: 13.5px; font-weight: 600; color: var(--text); }
+.call-meta svg { width: 16px; height: 16px; color: var(--text-muted); }
+.call-flag { font-size: 12.5px; font-weight: 600; color: var(--emergency); background: var(--emergency-bg); padding: 4px 10px; border-radius: 999px; }
+.example-kicker { font-size: 13px; font-weight: 600; color: var(--accent); margin-bottom: 4px; }
+.example-call h2 { font-size: 22px; letter-spacing: -0.02em; margin-bottom: 16px; }
+.call-thread { display: flex; flex-direction: column; gap: 10px; }
+.call-line { max-width: 86%; }
+.call-line p { font-size: 14.5px; line-height: 1.5; padding: 10px 14px; border-radius: 14px; }
+.call-line .example-who { display: block; font-size: 12px; font-weight: 600; color: var(--text-muted); margin: 0 4px 4px; }
+.call-caller { align-self: flex-start; }
+.call-caller p { background: #F2F4F7; color: var(--text); border-bottom-left-radius: 4px; }
+.call-dispatch { align-self: flex-end; text-align: right; }
+.call-dispatch p { background: var(--accent); color: #FFFFFF; border-bottom-right-radius: 4px; text-align: left; }
+.call-checklist { margin-top: 18px; border: 1px solid var(--border); border-radius: 12px; }
+.call-checklist li { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 14px; font-size: 14px; color: var(--text); }
+.call-checklist li + li { border-top: 1px solid var(--border); }
+.call-status { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: var(--success); white-space: nowrap; }
+.call-status svg { width: 16px; height: 16px; }
+.call-status.call-optional { color: var(--text-muted); }
+.example-foot { margin-top: 14px; }
+.example-foot .example-who { display: block; font-size: 13px; font-weight: 600; color: var(--text); margin-bottom: 4px; }
+.example-foot p { font-size: 13.5px; }
 
-.example-kicker { font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--accent); margin-bottom: 8px; }
-.example-call h2 { font-size: 21px; margin-bottom: 14px; }
-.example-line { display: grid; grid-template-columns: 72px 1fr; gap: 10px; margin-bottom: 12px; }
-.example-who { font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); padding-top: 3px; }
-.example-line p { font-size: 14px; color: var(--fg); }
-.example-foot { margin-top: 16px; padding-top: 14px; border-top: 1px dashed var(--surface-line); }
-.example-foot .example-who { display: block; color: var(--accent); margin-bottom: 6px; }
-.example-foot p { font-size: 13px; }
 .field-row { display: flex; flex-direction: column; gap: 10px; }
 input[type="email"], input[type="text"] {
-  background: var(--bg); color: var(--fg); border: 1px solid var(--surface-line); border-radius: 9px;
-  padding: 11px 13px; font-size: 14px; font-family: inherit; width: 100%;
+  background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 10px;
+  min-height: 44px; padding: 0 13px; font-size: 15px; font-family: inherit; width: 100%;
 }
-input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
-.btn { border: none; border-radius: 9px; padding: 11px 16px; font-size: 13.5px; font-weight: 600; cursor: pointer; font-family: inherit; }
+input:focus { outline: 2px solid var(--accent); outline-offset: 1px; border-color: var(--accent); }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; border: 1px solid transparent; border-radius: 10px; padding: 0 18px; font-size: 15px; font-weight: 600; line-height: 1.2; cursor: pointer; font-family: inherit; transition: background 0.15s ease; }
 .btn:disabled { opacity: 0.6; cursor: default; }
-.btn-primary { background: var(--accent); color: #1a1104; }
-.btn-primary:hover:not(:disabled) { filter: brightness(1.08); }
-.btn-secondary { background: transparent; color: var(--fg); border: 1px solid var(--surface-line); }
-.btn-secondary:hover { border-color: var(--accent); }
-.btn-block { width: 100%; display: block; text-align: center; }
+.btn-primary { background: var(--accent); color: #FFFFFF; }
+.btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
+.btn-secondary { background: var(--btn-secondary-bg); color: var(--text); }
+.btn-secondary:hover:not(:disabled) { background: var(--border); }
+.btn-dark { background: var(--text); color: #FFFFFF; }
+.btn-block { width: 100%; display: flex; text-align: center; }
 
-section { padding-block: 44px; }
-.section-head { max-width: 52ch; margin-bottom: 30px; }
+section { padding-block: 56px; }
+.section-head { max-width: 60ch; margin-bottom: 32px; }
 .section-head .eyebrow { margin-bottom: 8px; }
-.section-head h2 { font-size: clamp(23px, 3.2vw, 30px); }
-.section-head p { margin-top: 8px; font-size: 14.5px; }
+.section-head h2 { font-size: clamp(27px, 3.4vw, 36px); line-height: 1.12; letter-spacing: -0.025em; }
+.section-head p { margin-top: 10px; font-size: 16.5px; }
+.quote-head h2 { font-size: clamp(22px, 2.6vw, 28px); font-weight: 600; line-height: 1.3; letter-spacing: -0.015em; }
 
-.panel {
-  background: var(--surface); border: 1px solid var(--surface-line); border-radius: 16px; padding: 24px;
-}
+.panel { background: var(--bg); border: 1px solid var(--border); border-radius: 16px; padding: 24px; }
 
-/* Demo card -- real live chat + voice, same backend calls as before, restyled */
+/* Demo card -- real live chat + voice */
 .chat-card { position: relative; }
-.badge { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); margin-bottom: 16px; }
-.badge .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--ok); display: inline-block; animation: pulse 2s infinite; }
-@keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
-@media (prefers-reduced-motion: reduce) { .badge .dot { animation: none; } }
+.badge { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text-muted); margin-bottom: 16px; font-weight: 500; }
+.badge .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--success); display: inline-block; flex-shrink: 0; }
 
-.voice-demo { margin-bottom: 14px; }
+.voice-demo { margin-bottom: 16px; }
 .voice-demo-idle { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
-.voice-demo-btn { font-size: 13.5px; }
-.voice-demo-hint { font-size: 12px; color: var(--muted); }
-.voice-demo-note { margin: 0; font-size: 12px; color: var(--muted); }
+.voice-demo-hint { font-size: 13px; color: var(--text-muted); }
+.voice-demo-note { margin: 0; font-size: 13px; color: var(--text-muted); }
 .voice-demo-note[hidden] { display: none; }
 /* Long names with no spaces (e.g. from a personalised demo link) must wrap, not widen the page. */
 #chatLog .bubble, #demoBadgeText, #demoPersonalizedName { overflow-wrap: anywhere; }
-.voice-demo-controls { display: none; align-items: center; gap: 12px; background: var(--surface-2); border-radius: 10px; padding: 10px 14px; }
-.voice-demo-live-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--danger); animation: pulse 1.2s infinite; }
-.voice-demo-status { font-size: 13px; flex: 1; }
-.voice-demo-icon-btn { background: var(--surface-line); color: var(--fg); border: none; border-radius: 7px; padding: 6px 10px; font-size: 12px; cursor: pointer; }
-.voice-demo-unavailable { display: none; font-size: 12.5px; color: var(--muted); }
-.voice-demo-error { display: none; margin: 8px 0 0; font-size: 12.5px; line-height: 1.45; color: #e88888; }
+.voice-demo-controls { display: none; align-items: center; gap: 10px; flex-wrap: wrap; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 10px 14px; }
+.voice-demo-live-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--emergency); flex-shrink: 0; }
+.voice-demo-status { font-size: 14px; font-weight: 600; flex: 1; color: var(--text); }
+.voice-demo-icon-btn { min-height: 44px; background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 10px; padding: 0 14px; font-size: 13.5px; font-weight: 600; cursor: pointer; font-family: inherit; }
+.voice-demo-icon-btn:hover { background: var(--surface); }
+.voice-demo-unavailable { display: none; font-size: 13px; color: var(--text-muted); }
+.voice-demo-error { display: none; margin: 8px 0 0; font-size: 13px; line-height: 1.45; color: var(--emergency); }
 
-.demo-personalize-row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 6px; }
+.demo-personalize { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px; margin-bottom: 12px; }
+.demo-personalize-row { display: flex; gap: 8px; flex-wrap: wrap; }
 .demo-personalize-row input { flex: 1; min-width: 140px; }
-.demo-personalize-row select { background: var(--bg); color: var(--fg); border: 1px solid var(--surface-line); border-radius: 9px; padding: 10px; font-size: 13px; font-family: inherit; }
+.demo-personalize-row select { min-height: 44px; background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 10px; padding: 0 10px; font-size: 15px; font-family: inherit; }
+.demo-personalize-row select:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
 .demo-personalize-row .btn { white-space: nowrap; }
-.demo-personalized-note { display: none; font-size: 12px; color: var(--muted); margin-bottom: 10px; }
-.demo-personalized-note a { color: var(--accent); cursor: pointer; }
+.demo-personalized-note { display: none; font-size: 13px; color: var(--text-muted); margin-bottom: 10px; }
+.demo-personalized-note a { color: var(--accent); cursor: pointer; text-decoration: underline; }
 
-#chatLog { background: var(--bg); border: 1px solid var(--surface-line); border-radius: 12px; padding: 14px; height: 220px; overflow-y: auto; margin-bottom: 10px; display: flex; flex-direction: column; gap: 8px; }
+#chatLog { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px; height: 240px; overflow-y: auto; margin-bottom: 10px; display: flex; flex-direction: column; gap: 8px; }
 .msg { display: flex; }
 .msg.user { justify-content: flex-end; }
-.bubble { max-width: 80%; padding: 9px 13px; border-radius: 12px; font-size: 13.5px; line-height: 1.5; }
-.msg.ai .bubble { background: var(--surface-2); color: var(--fg); }
-.msg.user .bubble { background: var(--accent); color: #1a1104; }
-.typing-indicator span { display: inline-block; width: 5px; height: 5px; border-radius: 50%; background: var(--muted); margin: 0 1px; animation: blink 1.2s infinite; }
+.bubble { max-width: 82%; padding: 9px 13px; border-radius: 14px; font-size: 14px; line-height: 1.5; }
+.msg.ai .bubble { background: var(--bg); color: var(--text); border: 1px solid var(--border); border-bottom-left-radius: 4px; }
+.msg.user .bubble { background: var(--accent); color: #FFFFFF; border-bottom-right-radius: 4px; }
+.typing-indicator span { display: inline-block; width: 5px; height: 5px; border-radius: 50%; background: var(--text-muted); margin: 0 1px; animation: blink 1.2s infinite; }
 .typing-indicator span:nth-child(2) { animation-delay: 0.2s; }
 .typing-indicator span:nth-child(3) { animation-delay: 0.4s; }
 @keyframes blink { 0%, 80%, 100% { opacity: 0.3; } 40% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .typing-indicator span { animation: none; } }
 .chat-input-row { display: flex; gap: 8px; }
-.chat-input-row input { flex: 1; }
-.demo-mode-banner { display: none; margin-top: 10px; font-size: 11.5px; color: var(--muted); background: var(--surface-2); border-radius: 8px; padding: 8px 10px; }
+.chat-input-row input { flex: 1; min-width: 0; }
+.demo-mode-banner { display: none; margin-top: 10px; font-size: 13px; color: var(--text-muted); background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 8px 10px; }
 
 /* Calculator */
-.calc-card { display: grid; grid-template-columns: 1.2fr 1fr; gap: 28px; align-items: center; }
+.calc-card { display: grid; grid-template-columns: 1.2fr 1fr; gap: 32px; align-items: center; background: var(--surface); }
 @media (max-width: 700px) { .calc-card { grid-template-columns: 1fr; } }
 .calc-field { margin-bottom: 16px; }
-.calc-field-top { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 8px; }
-.calc-field-top span.calc-field-value { color: var(--accent); font-weight: 600; }
-input[type="range"] { width: 100%; accent-color: var(--accent); }
-.calc-assumption { font-size: 12px; margin-top: 4px; }
-.calc-result { background: var(--surface-2); border-radius: 12px; padding: 22px; text-align: center; }
-.calc-result-label { font-size: 12.5px; color: var(--muted); margin-bottom: 6px; }
-.calc-result-amount { font-family: "Fraunces", serif; font-size: 34px; color: var(--accent); }
-.calc-result-annual { font-size: 13px; color: var(--muted); margin: 6px 0 16px; }
+.calc-field-top { display: flex; justify-content: space-between; font-size: 14px; font-weight: 500; color: var(--text); margin-bottom: 4px; }
+.calc-field-top span.calc-field-value { color: var(--accent); font-weight: 700; font-family: var(--font-head); font-size: 16px; }
+input[type="range"] { width: 100%; min-height: 44px; accent-color: var(--accent); cursor: pointer; }
+.calc-assumption { font-size: 13px; margin-top: 4px; }
+.calc-result { background: var(--bg); border: 1px solid var(--border); border-radius: 12px; padding: 24px; text-align: center; }
+.calc-result-label { font-size: 13.5px; font-weight: 500; color: var(--text-muted); margin-bottom: 6px; }
+.calc-result-amount { font-family: var(--font-head); font-weight: 700; font-size: 40px; letter-spacing: -0.03em; color: var(--text); }
+.calc-result-annual { font-size: 14px; color: var(--text-muted); margin: 6px 0 16px; }
 
 /* Steps / features / cards grid */
 .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
-.grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+.grid-4 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+@media (max-width: 1000px) { .grid-4 { grid-template-columns: repeat(2, 1fr); } }
 @media (max-width: 760px) { .grid-3, .grid-4 { grid-template-columns: 1fr; } }
-.card { background: var(--surface); border: 1px solid var(--surface-line); border-radius: 14px; padding: 20px 18px; }
-.reveal { opacity: 0; transform: translateY(16px); transition: opacity 0.7s cubic-bezier(.2,.7,.3,1), transform 0.7s cubic-bezier(.2,.7,.3,1); }
-.reveal.is-visible { opacity: 1; transform: translateY(0); }
-@media (prefers-reduced-motion: reduce) { .reveal { transition: none; opacity: 1 !important; transform: none !important; } }
-.card .num { font-family: "Fraunces", serif; font-size: 13px; color: var(--accent-dim); margin-bottom: 8px; }
-.card h3 { font-size: 15.5px; margin-bottom: 7px; font-weight: 500; }
-.card p { font-size: 13px; }
-.integration-badge { display: inline-flex; align-items: center; gap: 6px; margin-top: 10px; font-size: 11.5px; color: var(--accent); background: var(--accent-soft); padding: 5px 9px; border-radius: 7px; }
-.integration-badge svg { width: 14px; height: 14px; }
+.card { background: var(--bg); border: 1px solid var(--border); border-radius: 14px; padding: 22px 20px; }
+.card .num { width: 28px; height: 28px; border-radius: 8px; background: var(--accent-soft); color: var(--accent-hover); display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 600; margin-bottom: 14px; }
+.card h3 { font-size: 16.5px; margin-bottom: 6px; font-weight: 600; letter-spacing: -0.01em; }
+.card p { font-size: 14px; }
+.integration-badge { display: inline-flex; align-items: center; gap: 6px; margin-top: 12px; font-size: 12.5px; font-weight: 600; color: var(--text); background: var(--bg); border: 1px solid var(--border); padding: 5px 10px 5px 8px; border-radius: 999px; }
+.integration-badge svg { width: 14px; height: 14px; color: var(--accent); }
 
-.trust-row { display: flex; flex-wrap: wrap; gap: 10px 26px; }
-.trust-item { display: flex; gap: 10px; align-items: flex-start; font-size: 13px; color: var(--muted); max-width: 280px; }
-.trust-item .dot { color: var(--accent); flex-shrink: 0; }
-.trust-item b { color: var(--fg); font-weight: 500; }
+.trust-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px 28px; }
+@media (max-width: 860px) { .trust-row { grid-template-columns: 1fr; } }
+.trust-item { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; line-height: 1.55; color: var(--text-muted); }
+.trust-item .dot { color: var(--success); flex-shrink: 0; font-size: 9px; line-height: 2.4; }
+.trust-item b { color: var(--text); font-weight: 600; }
+.trust-item a { color: var(--accent) !important; }
 
 /* Pricing */
-.billing-toggle { display: inline-flex; background: var(--surface-2); border-radius: 10px; padding: 4px; margin: 10px 0 24px; gap: 4px; }
-.billing-toggle-btn { background: transparent; border: none; color: var(--muted); font-size: 12.5px; font-weight: 600; padding: 7px 14px; border-radius: 7px; cursor: pointer; font-family: inherit; }
-.billing-toggle-btn.active { background: var(--accent); color: #1a1104; }
-.billing-save-badge { font-size: 10.5px; margin-left: 4px; opacity: 0.85; }
-.pricing-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+.billing-toggle { display: inline-flex; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 4px; margin: 10px 0 24px; gap: 4px; }
+.billing-toggle-btn { min-height: 44px; background: transparent; border: none; color: var(--text-muted); font-size: 14px; font-weight: 600; padding: 0 16px; border-radius: 9px; cursor: pointer; font-family: inherit; }
+.billing-toggle-btn.active { background: var(--bg); color: var(--text); box-shadow: 0 1px 2px rgba(16,24,40,0.08); }
+.billing-save-badge { font-size: 11.5px; margin-left: 4px; color: var(--success); }
+.pricing-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-top: 8px; }
 @media (max-width: 1100px) { .pricing-grid { grid-template-columns: repeat(2, 1fr); } }
 @media (max-width: 640px) { .pricing-grid { grid-template-columns: 1fr; } }
-.price-card { position: relative; background: var(--surface); border: 1px solid var(--surface-line); border-radius: 16px; padding: 24px 20px; display: flex; flex-direction: column; }
-.price-card.featured { border-color: var(--accent-dim); box-shadow: 0 0 0 1px var(--accent-dim), 0 16px 40px -20px var(--accent-soft); }
-.price-badge { position: absolute; top: -11px; left: 20px; background: var(--accent); color: #1a1104; font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 999px; }
-.price-card h3 { font-size: 18px; }
-.price-desc { font-size: 12.5px; margin: 6px 0 14px; min-height: 32px; }
-.price-amount { display: flex; align-items: baseline; gap: 4px; font-family: "Fraunces", serif; }
-.price-amount .amount { font-size: 30px; color: var(--fg); }
-.price-amount .period { font-size: 12.5px; color: var(--muted); }
-.price-note { font-size: 11.5px; color: var(--muted); margin: 6px 0 14px; }
-.price-features { margin-bottom: 18px; flex: 1; }
-.price-features li { font-size: 13px; color: var(--muted); display: flex; gap: 8px; margin-bottom: 8px; }
-.price-features .check { color: var(--ok); }
-.price-anchor, .trial-note, .pricing-footnote { font-size: 13px; margin-top: 10px; max-width: 70ch; }
-.guarantee-badge { display: flex; gap: 12px; align-items: flex-start; background: var(--surface); border: 1px solid var(--surface-line); border-radius: 14px; padding: 18px 20px; margin-top: 24px; }
-.guarantee-icon { font-size: 20px; }
-.guarantee-badge p { font-size: 13.5px; color: var(--fg); }
+.price-card { position: relative; background: var(--bg); border: 1px solid var(--border); border-radius: 16px; padding: 24px 20px; display: flex; flex-direction: column; }
+.price-card.featured { border: 2px solid var(--accent); padding: 23px 19px; }
+.price-badge { position: absolute; top: -12px; left: 20px; background: var(--accent); color: #FFFFFF; font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px; }
+.price-card h3 { font-size: 19px; }
+.price-desc { font-size: 14px; margin: 6px 0 16px; min-height: 44px; }
+.price-amount { display: flex; align-items: baseline; gap: 4px; font-family: var(--font-head); }
+.price-amount .amount { font-size: 38px; font-weight: 700; letter-spacing: -0.03em; color: var(--text); }
+.price-amount .period { font-size: 14px; color: var(--text-muted); font-family: var(--font-body); }
+.price-note { font-size: 13px; color: var(--text-muted); margin: 6px 0 16px; }
+.price-features { margin-bottom: 20px; flex: 1; }
+.price-amount + .price-features { margin-top: 16px; }
+.price-features li { font-size: 14px; color: var(--text-muted); display: flex; gap: 8px; margin-bottom: 9px; line-height: 1.5; }
+.price-features .check { color: var(--success); display: inline-flex; padding-top: 2px; flex-shrink: 0; }
+.price-features .check svg { width: 16px; height: 16px; }
+.price-anchor, .trial-note, .pricing-footnote { font-size: 14px; margin-top: 10px; max-width: 72ch; }
+.price-anchor b, .trial-note b { color: var(--text); }
+.guarantee-badge { display: flex; gap: 12px; align-items: flex-start; background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 18px 20px; margin-top: 24px; }
+.guarantee-icon { color: var(--success); display: inline-flex; flex-shrink: 0; }
+.guarantee-icon svg { width: 22px; height: 22px; }
+.guarantee-badge p { font-size: 14px; color: var(--text); }
 
 /* FAQ */
-.faq-list { display: flex; flex-direction: column; gap: 10px; }
-.faq-item { background: var(--surface); border: 1px solid var(--surface-line); border-radius: 12px; padding: 4px 18px; }
-.faq-item summary { padding: 14px 0; font-size: 14px; font-weight: 600; cursor: pointer; list-style: none; display: flex; justify-content: space-between; gap: 12px; }
+.faq-list { display: flex; flex-direction: column; gap: 10px; max-width: 820px; }
+.faq-item { background: var(--bg); border: 1px solid var(--border); border-radius: 12px; padding: 0 18px; }
+.faq-item summary { min-height: 44px; padding: 16px 0; font-size: 15.5px; font-weight: 600; color: var(--text); cursor: pointer; list-style: none; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 .faq-item summary::-webkit-details-marker { display: none; }
-.faq-item summary::after { content: "+"; color: var(--accent); font-family: "Fraunces", serif; font-size: 18px; flex-shrink: 0; }
+.faq-item summary::after { content: "+"; color: var(--text-muted); font-size: 20px; font-weight: 400; flex-shrink: 0; }
 .faq-item[open] summary::after { content: "–"; }
-.faq-item p { font-size: 13.5px; padding-bottom: 16px; }
+.faq-item p { font-size: 14.5px; padding-bottom: 16px; }
 .faq-item p a { color: var(--accent); }
 
-.cta-banner { text-align: center; background: linear-gradient(180deg, var(--surface), var(--bg)); border: 1px solid var(--surface-line); border-radius: 20px; padding: 46px 24px; }
-.cta-banner h2 { font-size: clamp(24px, 3.4vw, 32px); margin-bottom: 10px; }
-.cta-banner p { max-width: 50ch; margin: 0 auto 22px; }
+.cta-banner { text-align: center; background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 52px 24px; }
+.cta-banner h2 { font-size: clamp(27px, 3.6vw, 38px); letter-spacing: -0.03em; margin-bottom: 10px; }
+.cta-banner p { max-width: 50ch; margin: 0 auto 24px; font-size: 16px; }
 
-footer { padding-block: 26px 44px; border-top: 1px solid var(--surface-line); margin-top: 10px; }
-footer p { font-size: 12.5px; }
-footer .trade-links { margin-top: 8px; font-size: 12px; }
+footer { padding-block: 28px 44px; border-top: 1px solid var(--border); margin-top: 10px; }
+footer p { font-size: 13.5px; }
+footer .trade-links { margin-top: 8px; font-size: 13.5px; }
 footer .trade-links a { color: var(--accent); text-decoration: none; }
+footer .trade-links a:hover { text-decoration: underline; }
 </style>
 <script type="application/ld+json" id="faq-jsonld">{
   "@context": "https://schema.org",
@@ -416,7 +435,7 @@ footer .trade-links a { color: var(--accent); text-decoration: none; }
 <body>
 <div class="wrap">
   <header>
-    <a class="logo" href="/">Dispatch<em>AI</em></a>
+    <a class="logo" href="/"><span class="logo-mark" aria-hidden="true"></span>Dispatch AI</a>
     <nav>
       <a class="nav-hide-sm" href="#how">How it works</a>
       <a class="nav-hide-sm" href="#demo">Live demo</a>
@@ -429,7 +448,7 @@ footer .trade-links a { color: var(--accent); text-decoration: none; }
   <section class="hero" id="top">
     <div class="hero-copy">
       <div class="eyebrow">AI phone &amp; chat for UK trades</div>
-      <h1>Never lose an emergency call to <span class="accent">voicemail</span>.</h1>
+      <h1>Never lose an emergency call to voicemail.</h1>
       <p class="sub">Burst pipe at 2am? Dispatch answers, rings your mobile with the details, and puts the caller through if you want. It knows a gas leak from a boiler service, and books routine jobs into your diary (Starter and Growth) while you work.</p>
       <div class="hero-links">
         <a class="btn btn-primary" href="/onboard">Start your 14-day free trial</a>
@@ -445,26 +464,38 @@ footer .trade-links a { color: var(--accent); text-decoration: none; }
     </div>
 
     <aside class="example-call" aria-label="Example call">
+      <div class="call-head">
+        <span class="call-meta"><svg viewBox="0 0 24 24" stroke-width="1.75" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/></svg>Incoming call · 02:07</span>
+        <span class="call-flag">Emergency</span>
+      </div>
       <div class="example-kicker">Example call</div>
       <h2>Emergency at 2am</h2>
-      <div class="example-line"><span class="example-who">Caller</span><p>“Water's pouring through my kitchen ceiling.”</p></div>
-      <div class="example-line"><span class="example-who">Dispatch</span><p>“Turn off the water at your stop tap, usually under the kitchen sink. I'm alerting the engineer now.”</p></div>
+      <div class="call-thread">
+        <div class="call-line call-caller"><span class="example-who">Caller</span><p>“Water's pouring through my kitchen ceiling.”</p></div>
+        <div class="call-line call-dispatch"><span class="example-who">Dispatch</span><p>“Turn off the water at your stop tap, usually under the kitchen sink. I'm alerting the engineer now.”</p></div>
+      </div>
+      <ul class="call-checklist" aria-label="What happened on this call">
+        <li><span>Safety advice given</span><span class="call-status"><svg viewBox="0 0 24 24" stroke-width="2" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Done</span></li>
+        <li><span>Your mobile rung with details</span><span class="call-status"><svg viewBox="0 0 24 24" stroke-width="2" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Done</span></li>
+        <li><span>Email sent</span><span class="call-status"><svg viewBox="0 0 24 24" stroke-width="2" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Done</span></li>
+        <li><span>Put through to you</span><span class="call-status call-optional">If they ask</span></li>
+      </ul>
       <div class="example-foot"><span class="example-who">What you get</span><p>An automated call to your mobile reading out the caller's name, number and the problem (a text if the call doesn't connect), plus an email. The caller can ask to be put through to you.</p></div>
     </aside>
   </section>
 
   <section id="demo">
-    <div class="section-head reveal">
+    <div class="section-head">
       <div class="eyebrow">Try it yourself</div>
       <h2>This is a real, working AI agent</h2>
       <p>Not a mockup — type a message or tap to talk, and a live AI answers exactly like it would for one of your customers.</p>
     </div>
-    <div class="panel chat-card reveal">
+    <div class="panel chat-card">
       <div class="badge"><span class="dot"></span> <span id="demoBadgeText">Live demo — Summit Plumbing &amp; Heating (fictional demo company)</span></div>
 
       <div class="voice-demo" id="voiceDemo">
         <div class="voice-demo-idle" id="voiceDemoIdle">
-          <button class="btn btn-primary voice-demo-btn" id="voiceDemoBtn" type="button">🎤 Talk to it live</button>
+          <button class="btn btn-primary voice-demo-btn" id="voiceDemoBtn" type="button"><svg class="icon-svg" viewBox="0 0 24 24" stroke-width="1.75" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><line x1="12" y1="18" x2="12" y2="21"/></svg><span class="btn-label">Talk to it live</span></button>
           <span class="voice-demo-hint">Tap to talk through your mic — no sign-up, no dialling.</span>
           <p class="voice-demo-note" id="voiceDemoPersonaNote" hidden>The live voice demo uses our example business, Summit.</p>
         </div>
@@ -517,7 +548,7 @@ footer .trade-links a { color: var(--accent); text-decoration: none; }
   </section>
 
   <section>
-    <div class="panel calc-card reveal">
+    <div class="panel calc-card">
       <div>
         <h2 style="font-size:22px; margin-bottom:8px;">What are missed calls costing you right now?</h2>
         <p style="margin-bottom:18px;">Drag the sliders to match your business — the numbers update instantly.</p>
@@ -541,20 +572,20 @@ footer .trade-links a { color: var(--accent); text-decoration: none; }
   </section>
 
   <section id="how">
-    <div class="section-head reveal">
+    <div class="section-head">
       <div class="eyebrow">Live in three steps</div>
       <h2>No developers, no long onboarding calls</h2>
       <p>Just answer some questions about how your business runs.</p>
     </div>
     <div class="grid-3">
-      <div class="card reveal"><div class="num">01</div><h3>Tell us about your business</h3><p>A short form covers your services, pricing, hours, and how you want emergencies handled.</p></div>
-      <div class="card reveal"><div class="num">02</div><h3>Review your AI's script</h3><p>We draft a script from your answers. You read it, edit anything, and approve it before it ever talks to a customer.</p></div>
-      <div class="card reveal"><div class="num">03</div><h3>Go live</h3><p>Connect your phone line and website chat, and your AI agent starts answering — day or night.</p></div>
+      <div class="card"><div class="num">1</div><h3>Tell us about your business</h3><p>A short form covers your services, pricing, hours, and how you want emergencies handled.</p></div>
+      <div class="card"><div class="num">2</div><h3>Review your AI's script</h3><p>We draft a script from your answers. You read it, edit anything, and approve it before it ever talks to a customer.</p></div>
+      <div class="card"><div class="num">3</div><h3>Go live</h3><p>Connect your phone line and website chat, and your AI agent starts answering — day or night.</p></div>
     </div>
   </section>
 
   <section>
-    <div class="section-head reveal">
+    <div class="section-head quote-head">
       <div class="eyebrow">What your customer hears</div>
       <h2>“Hi, you're through to [your business]'s AI assistant, and calls may be recorded. You can ask for a person any time. How can I help?”</h2>
       <p>The first thing every caller hears. Then it asks one question at a time, in a British voice, using the script you've approved.</p>
@@ -562,52 +593,52 @@ footer .trade-links a { color: var(--accent); text-decoration: none; }
   </section>
 
   <section>
-    <div class="section-head reveal">
+    <div class="section-head">
       <div class="eyebrow">What it actually does</div>
       <h2>Built for the way home service calls actually go</h2>
       <p>Flags real emergencies and rings you with the details, answers every call, books routine jobs into your calendar on Starter and Growth, and lets you review the script before it ever talks to a real customer.</p>
     </div>
     <div class="grid-4">
-      <div class="card reveal">
+      <div class="card">
         <h3>Flags emergencies</h3>
         <p>You define what counts as urgent — a burst pipe, no heat in freezing weather, exposed wiring. The moment one comes in, it rings your on-call number and reads out the details (or sends a text, if the call doesn't connect), plus an email to your account address.</p>
       </div>
-      <div class="card reveal">
+      <div class="card">
         <h3>Answers every call</h3>
         <p>No more missed calls going to voicemail — or straight to your competitor.</p>
       </div>
-      <div class="card reveal">
+      <div class="card">
         <h3>Books the job</h3>
         <p>Connect your Google Calendar and it checks real availability and creates the appointment on the spot — no back-and-forth needed.</p>
-        <p style="margin-top:8px; font-size:12.5px; font-weight:600; opacity:.75;">On Starter and Growth</p>
+        <p style="margin-top:8px; font-size:12.5px; font-weight:600;">On Starter and Growth</p>
         <div class="integration-badge">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="18" height="16" rx="2.5"></rect><line x1="3" y1="9.5" x2="21" y2="9.5"></line><line x1="7.5" y1="2.5" x2="7.5" y2="6.5"></line><line x1="16.5" y1="2.5" x2="16.5" y2="6.5"></line></svg>
           <span>Google Calendar</span>
         </div>
       </div>
-      <div class="card reveal">
+      <div class="card">
         <h3>You stay in control</h3>
         <p>Every script is written for your business and reviewed by you before it goes live.</p>
       </div>
-      <div class="card reveal">
+      <div class="card">
         <h3>Puts callers through to you</h3>
         <p>If a caller asks for a real person, or the AI is struggling to understand them, it puts the call through to your mobile, after saving their details so nothing is lost.</p>
       </div>
-      <div class="card reveal">
+      <div class="card">
         <h3>Customers fix their own details</h3>
         <p>Every booking confirmation has a link where the customer can check their details, fix a misheard address, change the time or cancel. You get an email with any changes.</p>
-        <p style="margin-top:8px; font-size:12.5px; font-weight:600; opacity:.75;">On Starter and Growth</p>
+        <p style="margin-top:8px; font-size:12.5px; font-weight:600;">On Starter and Growth</p>
       </div>
-      <div class="card reveal">
+      <div class="card">
         <h3>Answers your website chat too</h3>
         <p>The same AI answers chats on your own website, or on a simple page we host for you if you don't have a site, and books them in the same way.</p>
-        <p style="margin-top:8px; font-size:12.5px; font-weight:600; opacity:.75;">On Starter and Growth</p>
+        <p style="margin-top:8px; font-size:12.5px; font-weight:600;">On Starter and Growth</p>
       </div>
-      <div class="card reveal">
+      <div class="card">
         <h3>Never stuck on a bad line</h3>
         <p>On a bad line or a noisy site, it can text the caller a link so they can type what they need instead.</p>
       </div>
-      <div class="card reveal">
+      <div class="card">
         <h3>Sounds like a real receptionist</h3>
         <p>A natural British voice that asks one question at a time and reads back emails and postcodes to get them right.</p>
       </div>
@@ -615,22 +646,22 @@ footer .trade-links a { color: var(--accent); text-decoration: none; }
   </section>
 
   <section>
-    <div class="section-head reveal">
+    <div class="section-head">
       <div class="eyebrow">Worth knowing</div>
       <h2>No fine print to hunt for</h2>
       <p>Here's exactly what you're agreeing to.</p>
     </div>
     <div class="trust-row">
-      <div class="trust-item reveal"><span class="dot">●</span><span><b>14-day free trial.</b> We take card details at the end of sign-up but don't charge anything for 14 days. Cancel in your account before then and you pay nothing.</span></div>
-      <div class="trust-item reveal"><span class="dot">●</span><span><b>30-day money-back guarantee.</b> Not happy? Ask for a refund within 30 days of your first payment and we'll refund that payment in full, no questions. It's a button in your account.</span></div>
-      <div class="trust-item reveal"><span class="dot">●</span><span><b>Your data stays yours.</b> Never sold, never shared.</span></div>
-      <div class="trust-item reveal"><span class="dot">●</span><span><b>Always says it's an AI.</b> It's our rule, and it's never switched off.</span></div>
-      <div class="trust-item reveal"><span class="dot">●</span><span><b>UK business, GBP pricing.</b> A British voice for your callers.</span></div>      <div class="trust-item reveal"><span class="dot">●</span><span><b>Questions?</b> Email <a href="mailto:hello@dispatchai.uk" style="color:inherit;">hello@dispatchai.uk</a>. Christopher, the founder, replies within one working day.</span></div>
+      <div class="trust-item"><span class="dot" aria-hidden="true">●</span><span><b>14-day free trial.</b> We take card details at the end of sign-up but don't charge anything for 14 days. Cancel in your account before then and you pay nothing.</span></div>
+      <div class="trust-item"><span class="dot" aria-hidden="true">●</span><span><b>30-day money-back guarantee.</b> Not happy? Ask for a refund within 30 days of your first payment and we'll refund that payment in full, no questions. It's a button in your account.</span></div>
+      <div class="trust-item"><span class="dot" aria-hidden="true">●</span><span><b>Your data stays yours.</b> Never sold, never shared.</span></div>
+      <div class="trust-item"><span class="dot" aria-hidden="true">●</span><span><b>Always says it's an AI.</b> It's our rule, and it's never switched off.</span></div>
+      <div class="trust-item"><span class="dot" aria-hidden="true">●</span><span><b>UK business, GBP pricing.</b> A British voice for your callers.</span></div>      <div class="trust-item"><span class="dot" aria-hidden="true">●</span><span><b>Questions?</b> Email <a href="mailto:hello@dispatchai.uk" style="color:inherit;">hello@dispatchai.uk</a>. Christopher, the founder, replies within one working day.</span></div>
     </div>
   </section>
 
   <section id="pricing">
-    <div class="section-head reveal">
+    <div class="section-head">
       <div class="eyebrow">Simple, transparent pricing</div>
       <h2>Built for one-location home service businesses</h2>
       <p>No enterprise sales calls, no seat minimums. Billed monthly in GBP, cancel anytime.</p>
@@ -643,66 +674,66 @@ footer .trade-links a { color: var(--accent); text-decoration: none; }
       <button class="billing-toggle-btn" id="billingAnnualBtn" type="button">Annual <span class="billing-save-badge">Save 15%</span></button>
     </div>
     <div class="pricing-grid">
-      <div class="price-card reveal" data-plan="solo">
+      <div class="price-card" data-plan="solo">
         <h3>Solo</h3>
         <p class="price-desc">For sole traders who just need every call answered and the details sent to them.</p>
         <div class="price-amount"><span class="amount">£49</span><span class="period">/ month</span></div>
         <p class="price-note">≈ 50 typical calls a month, assuming about 3 minutes each</p>
         <ul class="price-features">
-          <li><span class="check">✓</span> 150 call minutes / month</li>
-          <li><span class="check">✓</span> Answers every call, 24/7, in a British voice</li>
-          <li><span class="check">✓</span> Takes the job details and logs every job</li>
-          <li><span class="check">✓</span> Urgent calls flagged, and callers put through to your mobile</li>
-          <li><span class="check">✓</span> Missed-call text-back</li>
+          <li><span class="check"><svg viewBox="0 0 24 24" stroke-width="2" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span> 150 call minutes / month</li>
+          <li><span class="check"><svg viewBox="0 0 24 24" stroke-width="2" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span> Answers every call, 24/7, in a British voice</li>
+          <li><span class="check"><svg viewBox="0 0 24 24" stroke-width="2" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span> Takes the job details and logs every job</li>
+          <li><span class="check"><svg viewBox="0 0 24 24" stroke-width="2" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span> Urgent calls flagged, and callers put through to your mobile</li>
+          <li><span class="check"><svg viewBox="0 0 24 24" stroke-width="2" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span> Missed-call text-back</li>
         </ul>
         <a class="btn btn-secondary btn-block" href="/onboard?plan=solo">Start free trial</a>
       </div>
 
-      <div class="price-card reveal" data-plan="starter">
+      <div class="price-card" data-plan="starter">
         <h3>Starter</h3>
         <p class="price-desc">For firms who want customers to book themselves, by phone or on your website.</p>
         <div class="price-amount"><span class="amount">£119</span><span class="period">/ month</span></div>
         <p class="price-note">≈ 130 typical calls a month, assuming about 3 minutes each</p>
         <ul class="price-features">
-          <li><span class="check">✓</span> 400 call &amp; chat minutes / month</li>
-          <li><span class="check">✓</span> Everything in Solo</li>
-          <li><span class="check">✓</span> Website chat</li>
-          <li><span class="check">✓</span> Books jobs straight into your Google Calendar</li>
-          <li><span class="check">✓</span> Customers get a confirmation and can fix their own details</li>
-          <li><span class="check">✓</span> Sends every job it takes into ServiceM8 (it checks your availability in Google Calendar, not your ServiceM8 diary)</li>
+          <li><span class="check"><svg viewBox="0 0 24 24" stroke-width="2" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span> 400 call &amp; chat minutes / month</li>
+          <li><span class="check"><svg viewBox="0 0 24 24" stroke-width="2" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span> Everything in Solo</li>
+          <li><span class="check"><svg viewBox="0 0 24 24" stroke-width="2" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span> Website chat</li>
+          <li><span class="check"><svg viewBox="0 0 24 24" stroke-width="2" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span> Books jobs straight into your Google Calendar</li>
+          <li><span class="check"><svg viewBox="0 0 24 24" stroke-width="2" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span> Customers get a confirmation and can fix their own details</li>
+          <li><span class="check"><svg viewBox="0 0 24 24" stroke-width="2" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span> Sends every job it takes into ServiceM8 (it checks your availability in Google Calendar, not your ServiceM8 diary)</li>
         </ul>
         <a class="btn btn-secondary btn-block" href="/onboard?plan=starter">Start free trial</a>
       </div>
 
-      <div class="price-card featured reveal">
+      <div class="price-card featured">
         <h3>Growth</h3>
         <p class="price-desc">The same features as Starter with two and a half times the minutes, for busier firms.</p>
         <div class="price-amount"><span class="amount">£229</span><span class="period">/ month</span></div>
         <p class="price-note">≈ 330 typical calls a month, assuming about 3 minutes each</p>
         <ul class="price-features">
-          <li><span class="check">✓</span> 1,000 call &amp; chat minutes / month</li>
-          <li><span class="check">✓</span> Everything in Starter</li>
-          <li><span class="check">✓</span> Lowest cost per minute</li>
-          <li><span class="check">✓</span> Priority email support</li>
+          <li><span class="check"><svg viewBox="0 0 24 24" stroke-width="2" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span> 1,000 call &amp; chat minutes / month</li>
+          <li><span class="check"><svg viewBox="0 0 24 24" stroke-width="2" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span> Everything in Starter</li>
+          <li><span class="check"><svg viewBox="0 0 24 24" stroke-width="2" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span> Lowest cost per minute</li>
+          <li><span class="check"><svg viewBox="0 0 24 24" stroke-width="2" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span> Priority email support</li>
         </ul>
         <a class="btn btn-primary btn-block" href="/onboard?plan=growth">Start free trial</a>
       </div>
 
-      <div class="price-card reveal">
+      <div class="price-card">
         <h3>Multi-Location</h3>
         <p class="price-desc">More than one phone number or separate branches. One firm covering several towns is just Growth.</p>
         <div class="price-amount"><span class="amount">Custom</span></div>
         <ul class="price-features">
-          <li><span class="check">✓</span> Everything in Growth</li>
-          <li><span class="check">✓</span> Multiple locations / phone lines</li>
-          <li><span class="check">✓</span> Volume-based minute allowance</li>
-          <li><span class="check">✓</span> Dedicated onboarding</li>
+          <li><span class="check"><svg viewBox="0 0 24 24" stroke-width="2" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span> Everything in Growth</li>
+          <li><span class="check"><svg viewBox="0 0 24 24" stroke-width="2" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span> Multiple locations / phone lines</li>
+          <li><span class="check"><svg viewBox="0 0 24 24" stroke-width="2" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span> Volume-based minute allowance</li>
+          <li><span class="check"><svg viewBox="0 0 24 24" stroke-width="2" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span> Dedicated onboarding</li>
         </ul>
         <a class="btn btn-secondary btn-block" href="mailto:hello@dispatchai.uk?subject=Multi-location%20enquiry">Get in touch</a>
       </div>
     </div>
-    <div class="guarantee-badge reveal">
-      <span class="guarantee-icon">🛡️</span>
+    <div class="guarantee-badge">
+      <span class="guarantee-icon"><svg viewBox="0 0 24 24" stroke-width="1.75" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6l7-3z"/><path d="M9 12l2 2 4-4"/></svg></span>
       <p><b>Try it free for 14 days.</b> Not happy? Ask for a refund within 30 days of your first payment and we'll refund that payment in full, no questions. It's a button in your account.</p>
     </div>
     <p class="pricing-footnote">Works with: Google Calendar, ServiceM8.</p>
@@ -710,7 +741,7 @@ footer .trade-links a { color: var(--accent); text-decoration: none; }
   </section>
 
   <section>
-    <div class="section-head reveal">
+    <div class="section-head">
       <div class="eyebrow">Common questions</div>
       <h2>The things most owners ask first</h2>
     </div>
@@ -779,7 +810,7 @@ footer .trade-links a { color: var(--accent); text-decoration: none; }
   </section>
 
   <section>
-    <div class="cta-banner reveal">
+    <div class="cta-banner">
       <h2>Stop losing jobs to a missed call.</h2>
       <p>Get your draft script in about 10 minutes and see exactly what your AI will say before it ever answers a real call.</p>
       <a class="btn btn-primary" href="/onboard">Set up my company's AI agent</a>
@@ -790,7 +821,7 @@ footer .trade-links a { color: var(--accent); text-decoration: none; }
     <p>Dispatch AI — AI phone &amp; chat agents for home service businesses.</p>
     <p class="trade-links">Also built specifically for <a href="/plumbers">plumbers</a>, <a href="/heating-engineers">heating engineers</a> and <a href="/electricians">electricians</a>, and for trades in <a href="/leeds">Leeds</a>, <a href="/manchester">Manchester</a> and <a href="/birmingham">Birmingham</a>.</p>
     <p class="trade-links"><a href="/terms">Terms of Service</a> · <a href="/privacy">Privacy Policy</a></p>    <p class="trade-links">Email: <a href="mailto:hello@dispatchai.uk">hello@dispatchai.uk</a></p>
-    <p class="trade-links" style="opacity:.8;">{{BUSINESS_FOOTER_LINE}}</p>
+    <p class="trade-links" >{{BUSINESS_FOOTER_LINE}}</p>
   </footer>
 </div>
 
@@ -1001,25 +1032,7 @@ function setBillingPeriod(isAnnual) {
 billingMonthlyBtn.addEventListener('click', () => setBillingPeriod(false));
 billingAnnualBtn.addEventListener('click', () => setBillingPeriod(true));
 
-// --- Scroll reveal, staggered within each group -----------------------------
 const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-document.querySelectorAll('.grid-3, .grid-4, .trust-row, .pricing-grid, .faq-list').forEach((group) => {
-  Array.from(group.children).forEach((child, i) => {
-    child.classList.add('reveal');
-    child.style.transitionDelay = prefersReducedMotion ? '0s' : `${i * 70}ms`;
-  });
-});
-const revealEls = document.querySelectorAll('.reveal');
-if ('IntersectionObserver' in window && !prefersReducedMotion) {
-  const revealObserver = new IntersectionObserver((entries) => {
-    entries.forEach((entry) => {
-      if (entry.isIntersecting) { entry.target.classList.add('is-visible'); revealObserver.unobserve(entry.target); }
-    });
-  }, { threshold: 0.15 });
-  revealEls.forEach((el) => revealObserver.observe(el));
-} else {
-  revealEls.forEach((el) => el.classList.add('is-visible'));
-}
 
 function animateCountUp(el, endValue) {
   const duration = 600;
@@ -1069,6 +1082,11 @@ const VOICE_DEMO_PERSONA = 'main';
 const VOICE_DEMO_START_ERROR = "Couldn't start the voice demo — please allow microphone access and try again, or use the text chat below.";
 
 const voiceDemoBtn = document.getElementById('voiceDemoBtn');
+// The button holds an icon and a text label; only the label changes.
+function setVoiceBtnLabel(text) {
+  const label = voiceDemoBtn.querySelector('.btn-label');
+  if (label) label.textContent = text; else voiceDemoBtn.textContent = text;
+}
 const voiceDemoIdle = document.getElementById('voiceDemoIdle');
 const voiceDemoControls = document.getElementById('voiceDemoControls');
 const voiceDemoStatus = document.getElementById('voiceDemoStatus');
@@ -1107,7 +1125,7 @@ function resetToIdle() {
   voiceDemoControls.style.display = 'none';
   voiceDemoIdle.style.display = 'flex';
   voiceDemoBtn.disabled = false;
-  voiceDemoBtn.textContent = '🎤 Talk to it live';
+  setVoiceBtnLabel('Talk to it live');
   isMuted = false;
   voiceDemoMuteBtn.textContent = 'Mute';
   activeCall = null;
@@ -1148,7 +1166,7 @@ async function loadVoiceConfig() {
     resetToIdle();
     if (voiceConfig) {
       // A new tap is needed to start the call (see above).
-      voiceDemoBtn.textContent = '🎤 Ready — tap to talk';
+      setVoiceBtnLabel('Ready — tap to talk');
     } else {
       showVoiceError(voiceConfigError);
     }
@@ -1168,12 +1186,12 @@ function startVoiceDemo() {
     }
     waitingForConfig = true;
     voiceDemoBtn.disabled = true;
-    voiceDemoBtn.textContent = 'Getting ready…';
+    setVoiceBtnLabel('Getting ready…');
     return;
   }
 
   voiceDemoBtn.disabled = true;
-  voiceDemoBtn.textContent = 'Connecting…';
+  setVoiceBtnLabel('Connecting…');
   callWentLive = false;
 
   const callFailed = (err) => {
@@ -1199,7 +1217,7 @@ function startVoiceDemo() {
             callWentLive = true;
             voiceDemoIdle.style.display = 'none';
             voiceDemoControls.style.display = 'flex';
-            voiceDemoStatus.textContent = '🔴 Live — say hello!';
+            voiceDemoStatus.textContent = 'Live — say hello!';
           } else if (status === 'ended') {
             callEnded();
           }
@@ -1244,11 +1262,11 @@ voiceDemoEndBtn.addEventListener('click', async () => {
 loadVoiceConfig();
 </script>
 <style>@media (max-width:520px){#cookieBanner{bottom:84px !important;}}</style>
-<div id="cookieBanner" style="display:none; position:fixed; left:16px; right:16px; bottom:16px; z-index:9999; background:#15181d; border:1px solid #262b32; border-radius:12px; padding:16px 18px; color:#efe9dd; font-family:system-ui,sans-serif; font-size:13.5px; max-width:480px; margin:0 auto; box-shadow:0 8px 24px rgba(0,0,0,0.4);">
-  <p style="margin:0 0 12px; color:#8e95a0;">We use a small amount of analytics (Google Analytics) to see how visitors use this site. No ads, nothing sold. <a href="/privacy" style="color:#e3a855;">Privacy Policy</a></p>
+<div id="cookieBanner" style="display:none; position:fixed; left:16px; right:16px; bottom:16px; z-index:9999; background:#FFFFFF; border:1px solid #E4E7EC; border-radius:12px; padding:16px 18px; color:#0B0D12; font-family:Inter,system-ui,sans-serif; font-size:13.5px; max-width:480px; margin:0 auto; box-shadow:0 2px 4px rgba(16,24,40,0.06), 0 12px 28px rgba(16,24,40,0.12);">
+  <p style="margin:0 0 12px; color:#4A5160;">We use a small amount of analytics (Google Analytics) to see how visitors use this site. No ads, nothing sold. <a href="/privacy" style="color:#2F5BFF;">Privacy Policy</a></p>
   <div style="display:flex; gap:10px;">
-    <button id="cookieAccept" style="flex:1; background:#e3a855; color:#0b0d10; border:none; border-radius:8px; padding:9px 14px; font-weight:600; font-size:13.5px; cursor:pointer;">Accept</button>
-    <button id="cookieDecline" style="flex:1; background:transparent; color:#8e95a0; border:1px solid #262b32; border-radius:8px; padding:9px 14px; font-weight:600; font-size:13.5px; cursor:pointer;">Decline</button>
+    <button id="cookieAccept" style="flex:1; min-height:44px; background:#2F5BFF; color:#FFFFFF; border:none; border-radius:10px; padding:0 14px; font-weight:600; font-size:14px; font-family:inherit; cursor:pointer;">Accept</button>
+    <button id="cookieDecline" style="flex:1; min-height:44px; background:#F2F4F7; color:#0B0D12; border:none; border-radius:10px; padding:0 14px; font-weight:600; font-size:14px; font-family:inherit; cursor:pointer;">Decline</button>
   </div>
 </div>
 <script>
