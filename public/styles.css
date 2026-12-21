@@ -212,6 +212,26 @@ h1 .accent, .accent { color: inherit; font-style: normal; }
 }
 .trial-note b { color: var(--text); }
 
+/* "Why do we ask for ID?" line, directly under the trial note */
+.id-note {
+  text-align: center; font-size: 14px; color: var(--text-muted);
+  max-width: 56ch; margin: -18px auto 30px; line-height: 1.5;
+}
+.id-note b { color: var(--text); }
+
+/* "You still answer first" line under the hero intro */
+.hero p.answer-first { font-size: 16px; font-weight: 600; color: var(--text); margin: -14px 0 22px; max-width: 46ch; }
+
+/* Small reassurance line under every free-trial button */
+.trial-trust { font-size: 13px; color: var(--text-muted); margin: 8px 0 0; line-height: 1.45; }
+.hero-actions + .trial-trust { margin-top: 10px; }
+.price-card .trial-trust { text-align: center; }
+
+/* Bullet points inside an FAQ answer */
+.faq-points { list-style: disc; margin: -6px 0 16px; padding-left: 20px; font-size: 14.5px; color: var(--text-muted); }
+.faq-points li { margin-bottom: 8px; line-height: 1.55; }
+.faq-points b { color: var(--text); }
+
 /* "Works with Google Calendar" badge on the Books the job card */
 .integration-badge {
   display: inline-flex; align-items: center; gap: 6px; margin-top: 12px;

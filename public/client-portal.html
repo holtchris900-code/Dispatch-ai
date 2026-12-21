@@ -65,7 +65,7 @@
           <div id="phoneBox"></div>
           <div style="margin-top:16px; padding-top:14px; border-top:1px solid var(--line);">
             <label for="onCallInput" style="display:block; font-size:13px; font-weight:600; margin-bottom:4px;">Emergency mobile (we ring this for emergencies)</label>
-            <p class="section-hint" style="margin:0 0 8px;">When a caller reports an emergency we ring and text this number. When a caller asks to speak to a person, your AI puts them through to it. Without it, emergencies are only emailed to you. If this is the same phone you forward to your AI, forward it only when you don't answer (code **61*), or transfers will come straight back to the AI.</p>
+            <p class="section-hint" style="margin:0 0 8px;">When a caller reports an emergency we ring this number and text it the details, and if you don't answer we ring once more about 2 minutes later. When a caller asks to speak to a person, your AI puts them through to it. Without it, emergencies are only emailed to you. If this is the same phone you forward to your AI, use the "only when you don't answer" code (**61*), or calls put through to you will come straight back to the AI.</p>
             <input id="onCallInput" type="tel" placeholder="07..." style="width:100%; box-sizing:border-box; padding:10px 12px; border-radius:8px; border:1px solid var(--line); background:var(--paper); color:var(--ink); font-size:15px;" />
             <button class="btn btn-secondary" id="onCallSaveBtn" style="margin-top:8px;">Save number</button>
             <div id="onCallResult" style="margin-top:6px; font-size:13px; display:none;"></div>
@@ -474,16 +474,21 @@ function renderPhone(data) {
   } else if (!data.retellPhoneNumber) {
     renderNumberSetup(box, data);
   } else {
+    // UK phones expect the national form (0113...) inside a forwarding code.
+    const fwdDigits = String(data.retellPhoneNumber).replace(/\D/g, '');
+    const fwdNumber = fwdDigits.indexOf('44') === 0 ? '0' + fwdDigits.slice(2) : fwdDigits;
     const forwardingHtml =
       '<p class="section-hint" style="margin-top:0;">To start taking real calls, forward your existing business number to this one -- customers keep calling the number they already have, and it rings straight through to your AI.</p>' +
       '<details style="margin-top:4px;">' +
       '<summary style="font-size:13px; color:var(--accent); cursor:pointer; font-weight:600;">How do I forward my number? (UK networks &amp; landlines)</summary>' +
       '<div style="margin-top:10px; padding:12px 14px; background:var(--surface); border:1px solid var(--line); border-radius:8px; font-size:13px; color:var(--ink-soft);">' +
-      '<p style="margin:0 0 8px;">On the phone your customers currently call, open the dial pad like you\'re making a call, type this exactly, then press call:</p>' +
-      '<div style="background:var(--paper); border:1px solid var(--line); border-radius:6px; padding:8px 10px; font-family:ui-monospace, monospace; font-size:13px; color:var(--ink); margin-bottom:8px; -webkit-user-select:all; user-select:all;">**21*' + escapeAttr(data.retellPhoneNumber) + '#</div>' +
-      '<p style="margin:0 0 8px;"><strong style="color:var(--ink);">Want the AI to put callers through to this same phone?</strong> Use this code instead, which only forwards when you don\'t answer (after about 15 seconds), so a transfer can still ring you:</p>' +
-      '<div style="background:var(--paper); border:1px solid var(--line); border-radius:6px; padding:8px 10px; font-family:ui-monospace, monospace; font-size:13px; color:var(--ink); margin-bottom:8px; -webkit-user-select:all; user-select:all;">**61*' + escapeAttr(data.retellPhoneNumber) + '#</div>' +
-      '<p style="margin:0 0 8px;">The first code forwards every call, so if your mobile is also your number for urgent calls, a transfer would just come straight back to the AI.</p>' +
+      '<p style="margin:0 0 8px;">On the phone your customers currently call, open the dial pad like you\'re making a call, type one of these codes exactly, then press call.</p>' +
+      '<p class="fwd-option" style="margin:0 0 4px;"><strong style="color:var(--ink);">1. Only when you don\'t answer</strong></p>' +
+      '<div style="background:var(--paper); border:1px solid var(--line); border-radius:6px; padding:8px 10px; font-family:ui-monospace, monospace; font-size:13px; color:var(--ink); margin-bottom:4px; -webkit-user-select:all; user-select:all;">**61*' + escapeAttr(fwdNumber) + '#</div>' +
+      '<p style="margin:0 0 12px; color:var(--success); font-weight:600;">Recommended: you still answer first, and Stoptap picks up the calls you miss.</p>' +
+      '<p class="fwd-option" style="margin:0 0 4px;"><strong style="color:var(--ink);">2. Forward all calls</strong></p>' +
+      '<div style="background:var(--paper); border:1px solid var(--line); border-radius:6px; padding:8px 10px; font-family:ui-monospace, monospace; font-size:13px; color:var(--ink); margin-bottom:8px; -webkit-user-select:all; user-select:all;">**21*' + escapeAttr(fwdNumber) + '#</div>' +
+      '<p style="margin:0 0 8px;">This sends every call to your AI. If the phone you forward is also your emergency mobile, use the first code instead, or calls your AI puts through to you would come straight back to the AI.</p>' +
       '<p style="margin:0 0 8px;">These are the standard UK call-forwarding codes -- they work the same way on EE, O2, Vodafone, Three, most virtual networks that run on them (giffgaff, Tesco Mobile, VOXI, Sky Mobile, iD Mobile and similar), and most landlines including BT.</p>' +
       '<p style="margin:0 0 8px;">You should see an on-screen confirmation once it\'s set. Call your business number from a different phone to double-check it now rings your AI agent.</p>' +
       '<p style="margin:0;">Changed your mind, or it didn\'t work? Dial <strong style="color:var(--ink);">##002#</strong> and press call to turn all forwarding off, then contact your phone provider if the code itself didn\'t go through -- a small number of plans handle this differently.</p>' +

@@ -472,6 +472,22 @@ test('the real server: ref.js on every page, sign-up saves the referral and requ
   assert.strictEqual(savedBad.referralCode, undefined);
   assert.match(emails().filter((e) => /needs your review/.test(e.subject)).pop().text, /Referral: none\n/);
 
+  // "Which job software do you use?" is saved on the record and shown in
+  // the founder email; the script writer still gets it.
+  const withSoftware = await signUp({ onCallNumber: '07700 900111', jobSoftware: 'Other', jobSoftwareOther: '  My Job App  ' });
+  assert.strictEqual(withSoftware.status, 200);
+  const savedSoftware = clients().find((c) => c.id === JSON.parse(withSoftware.text).id);
+  assert.strictEqual(savedSoftware.jobSoftware, 'Other: My Job App');
+  assert.strictEqual(savedSoftware.intake.jobSoftware, undefined);
+  assert.strictEqual(savedSoftware.intake.jobSoftwareOther, undefined);
+  assert.strictEqual(savedSoftware.intake.schedulingSoftware, 'Other: My Job App');
+  assert.match(emails().filter((e) => /needs your review/.test(e.subject)).pop().text, /Referral: none\nJob software: Other: My Job App\n/);
+  const pickedServiceM8 = await signUp({ onCallNumber: '07700 900112', jobSoftware: 'ServiceM8' });
+  assert.strictEqual(clients().find((c) => c.id === JSON.parse(pickedServiceM8.text).id).jobSoftware, 'ServiceM8');
+  const junkSoftware = await signUp({ onCallNumber: '07700 900113', jobSoftware: 'Not an option' });
+  assert.strictEqual(clients().find((c) => c.id === JSON.parse(junkSoftware.text).id).jobSoftware, undefined);
+  assert.match(emails().filter((e) => /needs your review/.test(e.subject)).pop().text, /Job software: not given\n/);
+
   // Existing client with no emergency mobile: the account data says so
   // (the page shows the warning), and saving one is checked and tidied.
   const data = JSON.parse((await request(port, { path: '/api/client-portal/portal-token-abc/data' })).text);
