@@ -119,6 +119,7 @@ async function notifyBusinessOwnerOfAppointmentChange(clientRecord, appt, kind) 
 // UK number helpers (lib/ukPhone.js) and the chat's fixed opening line.
 const { ukNationalDigits, formatUkNational, cleanUkPhone } = require('./lib/ukPhone');
 const { cleanReferralCode, referralLine } = require('./lib/referral');
+const { alertWakeTipsText } = require('./lib/alertWakeTips');
 const { chatGreeting } = require('./lib/widgetChatPrompt');
 
 // Tells the business owner straight away when the AI takes a new job or
@@ -286,7 +287,7 @@ async function sendWelcomeEmails(clientRecord) {
       await sendEmail({
         to: ownerEmail,
         subject: `Welcome to Stoptap -- ${companyName}`,
-        text: `Hi,\n\nThanks for subscribing to Stoptap (${planLabel}). You're all set.\n\nYour account is where you'll see calls, jobs and bookings, set up your phone number and change your AI's script:\n${loginUrl}\n\nThat link works once and lasts 7 days. After that, log in any time at ${PUBLIC_BASE_URL}/client-login with this email address.\n\nAny questions, just reply to this email.\n\n-- Stoptap`,
+        text: `Hi,\n\nThanks for subscribing to Stoptap (${planLabel}). You're all set.\n\nYour account is where you'll see calls, jobs and bookings, set up your phone number and change your AI's script:\n${loginUrl}\n\nThat link works once and lasts 7 days. After that, log in any time at ${PUBLIC_BASE_URL}/client-login with this email address.\n\n${alertWakeTipsText(clientRecord.retellPhoneNumber)}\n\nAny questions, just reply to this email.\n\n-- Stoptap`,
         fromName: 'Stoptap',
       });
     } catch (err) {

@@ -72,6 +72,16 @@
           </div>
         </div>
 
+        <div class="section-block" id="wakeTipsSection">
+          <h2>Make sure emergency alerts wake you</h2>
+          <p class="section-hint" style="margin-bottom:10px;">Emergency alert calls come from <strong id="wakeTipsNumber">your Stoptap number</strong>. So they ring through at night:</p>
+          <ol class="wake-tips" style="margin:0; padding-left:20px; font-size:14px; line-height:1.6; color:var(--ink);">
+            <li><strong>Save your Stoptap number as a contact</strong> on your phone, e.g. "Stoptap emergencies".</li>
+            <li><strong>Allow that contact through Do Not Disturb and Sleep.</strong> On iPhone: Settings &gt; Focus &gt; Do Not Disturb &gt; People, then the same for Sleep. On Android: Do Not Disturb &gt; People &gt; Calls.</li>
+            <li><strong>Keep "Allow Repeated Calls" on</strong> (Android: "Repeat callers"). If you miss an alert call, we ring once more from the same number about 2 minutes later, and this lets that second call through.</li>
+          </ol>
+        </div>
+
         <div class="section-block" id="analyticsSection">
           <h2>How your AI is doing</h2>
           <p class="section-hint">Call &amp; chat volume over the last 14 days, how many turn into a booking, and how often a call needed the missed-call text-back.</p>
@@ -348,6 +358,7 @@ function render(data) {
   renderConversations(data.conversations || []);
   renderPhone(data);
   setupOnCallNumber(data);
+  showWakeTipsNumber(data);
   renderCalendar(data);
   renderUsage(data);
   renderAnalytics(data);
@@ -388,6 +399,21 @@ function renderHostedPage(data) {
       load();
     });
   }
+}
+
+// Shows their live Stoptap number in "Make sure emergency alerts wake you",
+// e.g. "07700 900123" or "0113 123 4567" (same format as lib/ukPhone.js).
+function showWakeTipsNumber(data) {
+  const el = document.getElementById('wakeTipsNumber');
+  if (!el) return;
+  const digits = String((data && data.retellPhoneNumber) || '').replace(/\D/g, '');
+  const n = digits.indexOf('44') === 0 ? '0' + digits.slice(2) : digits;
+  if (n.length !== 11) { el.textContent = 'your Stoptap number'; return; }
+  let pretty;
+  if (/^02/.test(n)) pretty = n.slice(0, 3) + ' ' + n.slice(3, 7) + ' ' + n.slice(7);
+  else if (/^01\d1|^011/.test(n) || /^0[389]/.test(n)) pretty = n.slice(0, 4) + ' ' + n.slice(4, 7) + ' ' + n.slice(7);
+  else pretty = n.slice(0, 5) + ' ' + n.slice(5);
+  el.textContent = 'your Stoptap number, ' + pretty;
 }
 
 function showOnCallWarning(data) {
