@@ -53,6 +53,10 @@
 
       <div id="paidSections" style="display:none;">
 
+        <div id="onCallWarning" role="alert" style="display:none; margin-top:20px; padding:14px 16px; border-radius:10px; background:#FEF0C7; border:1px solid #F5C26B; color:#7A2E0E; font-size:14px;">
+          <strong>Add your emergency mobile.</strong> You haven't given us a number to ring when a caller reports an emergency, so right now nobody gets a call or a text about it. <a href="#onCallInput" style="color:#7A2E0E; font-weight:600; text-decoration:underline;">Add it now</a>
+        </div>
+
         <div id="pendingEditNote" style="display:none; margin-top:20px; padding:14px; border-radius:10px; background:#EEF2FF; border:1px solid #1e3a52; font-size:13.5px; color:#2449D8;">
           Your last script edit is awaiting a quick review before it goes live -- you'll keep the current script until then.
         </div>
@@ -60,8 +64,8 @@
           <h2>Your phone agent</h2>
           <div id="phoneBox"></div>
           <div style="margin-top:16px; padding-top:14px; border-top:1px solid var(--line);">
-            <label for="onCallInput" style="display:block; font-size:13px; font-weight:600; margin-bottom:4px;">Your mobile for urgent calls</label>
-            <p class="section-hint" style="margin:0 0 8px;">When a caller asks to speak to a person, your AI puts them through to this number, and urgent jobs are texted here. Leave it blank and your AI takes a message instead. If this is the same phone you forward to your AI, forward it only when you don't answer (code **61*), or transfers will come straight back to the AI.</p>
+            <label for="onCallInput" style="display:block; font-size:13px; font-weight:600; margin-bottom:4px;">Emergency mobile (we ring this for emergencies)</label>
+            <p class="section-hint" style="margin:0 0 8px;">When a caller reports an emergency we ring and text this number. When a caller asks to speak to a person, your AI puts them through to it. Without it, emergencies are only emailed to you. If this is the same phone you forward to your AI, forward it only when you don't answer (code **61*), or transfers will come straight back to the AI.</p>
             <input id="onCallInput" type="tel" placeholder="07..." style="width:100%; box-sizing:border-box; padding:10px 12px; border-radius:8px; border:1px solid var(--line); background:var(--paper); color:var(--ink); font-size:15px;" />
             <button class="btn btn-secondary" id="onCallSaveBtn" style="margin-top:8px;">Save number</button>
             <div id="onCallResult" style="margin-top:6px; font-size:13px; display:none;"></div>
@@ -386,7 +390,12 @@ function renderHostedPage(data) {
   }
 }
 
+function showOnCallWarning(data) {
+  document.getElementById('onCallWarning').style.display = data && data.onCallNumber ? 'none' : 'block';
+}
+
 function setupOnCallNumber(data) {
+  showOnCallWarning(data);
   const input = document.getElementById('onCallInput');
   if (document.activeElement !== input) input.value = data.onCallNumber || '';
   const btn = document.getElementById('onCallSaveBtn');
@@ -402,9 +411,13 @@ function setupOnCallNumber(data) {
     }).catch(() => ({ error: 'Could not reach the server. Please try again.' }));
     btn.disabled = false;
     resultBox.style.display = 'block';
+    if (!result.error) {
+      showOnCallWarning(result);
+      if (result.onCallNumber) input.value = result.onCallNumber;
+    }
     resultBox.innerHTML = result.error
       ? '<span style="color:#B42318;">' + escapeAttr(result.error) + '</span>'
-      : '<span style="color:#7fd1a0;">Saved -- your AI will use this from the next call.</span>';
+      : '<span style="color:#067647;">Saved -- your AI will use this from the next call.</span>';
   });
 }
 
