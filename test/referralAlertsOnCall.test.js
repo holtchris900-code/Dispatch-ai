@@ -144,10 +144,17 @@ function fakeRetell(states) {
     return list[i];
   };
 }
+// A fake clock: sleeping moves time on instantly. The first call is
+// placed at time 0, so clock.t is "ms after the first call".
 const fastOpts = () => {
-  const slept = [];
+  const clock = { t: 0 };
   const logs = [];
-  return { slept, logs, sleep: async (ms) => { slept.push(ms); }, log: (m) => logs.push(m), pollMs: 10, maxWaitMs: 100, retryDelayMs: 120000 };
+  return {
+    clock, logs, firstCallPlacedAt: 0, pollMs: 5000,
+    now: () => clock.t,
+    sleep: async (ms) => { clock.t += ms; },
+    log: (m) => logs.push(m),
+  };
 };
 
 test('an answered alert call is not retried, and the outcome is logged', async () => {
@@ -165,23 +172,25 @@ test('an answered alert call is not retried, and the outcome is logged', async (
 });
 
 for (const reason of ['dial_no_answer', 'dial_busy', 'voicemail_reached', 'dial_failed']) {
-  test(`an unanswered alert call (${reason}) is retried once, about 2 minutes later`, async () => {
+  test(`an unanswered alert call (${reason}) is retried once, 2 minutes after the first call`, async () => {
     const o = fastOpts();
     let retries = 0;
+    let retryAt = null;
     const summary = await followUpAlertCall({
       ...o, callId: 'call-1', clientId: 'c1',
       getCall: fakeRetell({
         'call-1': [{ call_status: 'ended', disconnection_reason: reason }],
         'call-2': [{ call_status: 'ended', disconnection_reason: 'agent_hangup' }],
       }),
-      placeRetry: async () => { retries++; return { callId: 'call-2' }; },
+      placeRetry: async () => { retries++; retryAt = o.clock.t; return { callId: 'call-2' }; },
     });
     assert.strictEqual(retries, 1);
     assert.strictEqual(summary.retried, true);
     assert.strictEqual(summary.retryCallId, 'call-2');
-    assert.ok(o.slept.includes(120000), 'waits about 2 minutes before retrying');
-    assert.match(o.logs.join('\n'), new RegExp(`wasn't answered \\(${reason}\\); retrying once`));
-    assert.match(o.logs.join('\n'), /retry call call-2 was answered/);
+    assert.strictEqual(retryAt, 120000, 'placed 2 minutes after the first call');
+    assert.strictEqual(summary.retryAfterMs, 120000);
+    assert.match(o.logs.join('\n'), new RegExp(`wasn't answered \\(${reason}\\); retrying once from the same number, 120s after the first call`));
+    assert.match(o.logs.join('\n'), /retry call call-2 \(placed 120s after the first\) was answered/);
   });
 }
 
@@ -265,6 +274,62 @@ test('flag_emergency uses the call-and-text alert, and email is unchanged', () =
   assert.match(handler, /getCall: getRetellCall/);
   assert.doesNotMatch(handler, /if \(!called\)/, 'the text no longer waits for the call to fail');
   assert.match(handler, /subject: `Possible emergency reported -- \$\{companyName\}`/);
+});
+
+test('a long ring still gets its retry inside 90 seconds to 3 minutes', async () => {
+  const { RETRY_WINDOW_MIN_MS, RETRY_WINDOW_MAX_MS } = require('../lib/emergencyAlertFollowUp');
+  const o = fastOpts();
+  // Still ringing for 140 seconds, then no answer.
+  const ringing = Array(28).fill({ call_status: 'ongoing' });
+  let retryAt = null;
+  const summary = await followUpAlertCall({
+    ...o, callId: 'call-1', clientId: 'c1',
+    getCall: fakeRetell({ 'call-1': [...ringing, { call_status: 'ended', disconnection_reason: 'dial_no_answer' }], 'call-2': [{ call_status: 'ended', disconnection_reason: 'agent_hangup' }] }),
+    placeRetry: async () => { retryAt = o.clock.t; return { callId: 'call-2' }; },
+  });
+  assert.strictEqual(summary.retried, true);
+  assert.ok(retryAt >= RETRY_WINDOW_MIN_MS && retryAt < RETRY_WINDOW_MAX_MS, `retry at ${retryAt}ms`);
+  assert.strictEqual(retryAt, 145000, 'goes straight away once the outcome is known, as it is already past 2 minutes');
+});
+
+test('if the outcome is only known after the window, there is no retry (never later than 3 minutes)', async () => {
+  const o = fastOpts();
+  let retries = 0;
+  const summary = await followUpAlertCall({
+    ...o, callId: 'call-1', clientId: 'c1',
+    // Rings for 4 minutes.
+    getCall: fakeRetell({ 'call-1': [...Array(48).fill({ call_status: 'ongoing' }), { call_status: 'ended', disconnection_reason: 'dial_no_answer' }] }),
+    placeRetry: async () => { retries++; return { callId: 'call-2' }; },
+  });
+  assert.strictEqual(retries, 0);
+  assert.strictEqual(summary.retried, false);
+  assert.ok(o.clock.t <= 180000, `gave up by 3 minutes (at ${o.clock.t}ms)`);
+  assert.match(o.logs.join('\n'), /couldn't confirm the outcome of call call-1 in time/);
+});
+
+test('the retry rings from the same number, to the same mobile, 90s-3min after the first call', async () => {
+  const o = fastOpts();
+  const placed = [];
+  await alertOnCallNumber({
+    clientId: 'c1', onCallNumber: '+447700900123', fromNumber: '+441131234567', text: 'x',
+    callDetails: { fromNumber: '+441131234567', toNumber: '+447700900123', companyName: 'Acme', issueSummary: 'Burst pipe' },
+    placeCall: async (details) => { placed.push({ at: o.clock.t, details }); return { callId: `call-${placed.length}` }; },
+    sendSms: async () => ({ success: true }),
+    now: o.now,
+    getCall: fakeRetell({
+      'call-1': [{ call_status: 'ongoing' }, { call_status: 'ended', disconnection_reason: 'voicemail_reached' }],
+      'call-2': [{ call_status: 'ended', disconnection_reason: 'agent_hangup' }],
+    }),
+    followUp: (args) => followUpAlertCall({ ...args, sleep: o.sleep, now: o.now, log: o.log, pollMs: o.pollMs }),
+    logError: () => {},
+  });
+  for (let i = 0; i < 20 && placed.length < 2; i++) await new Promise((r) => setImmediate(r));
+  assert.strictEqual(placed.length, 2, 'one alert call and one retry');
+  assert.deepStrictEqual(placed[1].details, placed[0].details, 'retry uses exactly the same details');
+  assert.strictEqual(placed[1].details.fromNumber, '+441131234567');
+  assert.strictEqual(placed[1].details.toNumber, '+447700900123');
+  const gap = placed[1].at - placed[0].at;
+  assert.ok(gap >= 90000 && gap <= 180000, `retry ${gap}ms after the first call`);
 });
 
 // ---------------------------------------------------------------------------
@@ -416,4 +481,45 @@ test('the real server: ref.js on every page, sign-up saves the referral and requ
   const accepted = await request(port, { method: 'POST', path: '/api/client-portal/portal-token-abc/on-call-number', body: { onCallNumber: '+447700900789' } });
   assert.strictEqual(accepted.status, 200);
   assert.strictEqual(JSON.parse(accepted.text).onCallNumber, '07700 900789');
+});
+
+// ---------------------------------------------------------------------------
+// "Make sure emergency alerts wake you" (welcome email + account page)
+// ---------------------------------------------------------------------------
+const { alertWakeTipsText, WAKE_TIPS_HEADING } = require('../lib/alertWakeTips');
+
+test('wake-up tips: contact, Do Not Disturb/Sleep, Allow Repeated Calls', () => {
+  const withNumber = alertWakeTipsText('+441131234567');
+  assert.match(withNumber, /^Make sure emergency alerts wake you\n/);
+  assert.match(withNumber, /calls come from your Stoptap number, 0113 123 4567\./);
+  assert.match(withNumber, /Save your Stoptap number as a contact/);
+  assert.match(withNumber, /through Do Not Disturb and Sleep/);
+  assert.match(withNumber, /Keep "Allow Repeated Calls" on/);
+  assert.match(withNumber, /from the same number about 2 minutes later/);
+  assert.doesNotMatch(withNumber, /--/);
+  // A brand-new client may not have a number yet.
+  assert.match(alertWakeTipsText(null), /your Stoptap number \(it's on your account page once it's set up\)/);
+});
+
+test('the welcome email includes the wake-up tips', () => {
+  const server = read('server.js');
+  const welcome = server.slice(server.indexOf('async function sendWelcomeEmails'), server.indexOf('await sendFounderBillingEmail(', server.indexOf('async function sendWelcomeEmails')));
+  assert.match(welcome, /subject: `Welcome to Stoptap/);
+  assert.match(welcome, /\$\{alertWakeTipsText\(clientRecord\.retellPhoneNumber\)\}/);
+});
+
+test('the account page has the wake-up tips with their Stoptap number', () => {
+  const portal = read('public/client-portal.html');
+  const section = portal.slice(portal.indexOf('id="wakeTipsSection"'), portal.indexOf('id="analyticsSection"'));
+  assert.match(section, new RegExp(`<h2>${WAKE_TIPS_HEADING}</h2>`));
+  assert.match(section, /Save your Stoptap number as a contact/);
+  assert.match(section, /Allow that contact through Do Not Disturb and Sleep/);
+  assert.match(section, /Keep "Allow Repeated Calls" on/);
+  // The number is filled in from the account data, formatted like 0113 123 4567.
+  const fn = portal.slice(portal.indexOf('function showWakeTipsNumber'), portal.indexOf('function showOnCallWarning'));
+  const el = { textContent: '' };
+  vm.runInNewContext(fn + '; showWakeTipsNumber(data);', { document: { getElementById: () => el }, data: { retellPhoneNumber: '+441131234567' } });
+  assert.strictEqual(el.textContent, 'your Stoptap number, 0113 123 4567');
+  vm.runInNewContext(fn + '; showWakeTipsNumber(data);', { document: { getElementById: () => el }, data: {} });
+  assert.strictEqual(el.textContent, 'your Stoptap number');
 });
