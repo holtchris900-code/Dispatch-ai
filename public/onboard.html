@@ -155,9 +155,9 @@
           <textarea name="emergencyHandling" placeholder="e.g. offer a same-day call-out, transfer to my on-call mobile"></textarea>
         </div>
         <div class="field">
-          <label>After-hours / on-call number <span class="optional">(optional)</span></label>
-          <input name="onCallNumber" placeholder="Your mobile or landline" />
-          <div class="hint">For urgent calls and when a caller asks for a person. Landlines get a call rather than a text.</div>
+          <label for="onCallNumber">Emergency mobile (we ring this for emergencies)</label>
+          <input id="onCallNumber" name="onCallNumber" type="tel" autocomplete="tel" required placeholder="e.g. 07700 900123" aria-describedby="onCallHint" />
+          <div class="hint" id="onCallHint">A UK number. When a caller reports an emergency we ring and text it, and callers who ask for a person are put through to it. Landlines get the call but not the text.</div>
         </div>
       </fieldset>
 
@@ -294,10 +294,42 @@ document.addEventListener('DOMContentLoaded', updatePlanFields);
 updatePlanFields();
 form.addEventListener('input', saveDraft);
 form.addEventListener('change', () => { saveDraft(); updatePlanFields(); });
+// The emergency mobile must be a UK number (same rule as the server: 01, 02,
+// 03 or 07 and 11 digits; +44, 0044 and (0) forms are fine).
+function isUkPhone(value) {
+  const raw = String(value || '').trim();
+  if (!raw || raw.length > 25 || !/^[+\d\s().-]+$/.test(raw)) return false;
+  if (raw.indexOf('+') > 0 || (raw.match(/\+/g) || []).length > 1) return false;
+  let digits = raw.replace(/\D/g, '');
+  if (raw.startsWith('+')) {
+    if (!digits.startsWith('44')) return false;
+    digits = '0' + digits.slice(2).replace(/^0/, '');
+  } else if (digits.startsWith('0044')) {
+    digits = '0' + digits.slice(4).replace(/^0/, '');
+  } else if (digits.startsWith('44') && digits.length === 12) {
+    digits = '0' + digits.slice(2);
+  }
+  return /^0[1237]\d{9}$/.test(digits);
+}
+const onCallInput = form.elements.onCallNumber;
+function checkOnCallNumber() {
+  const value = onCallInput.value.trim();
+  onCallInput.setCustomValidity(!value || isUkPhone(value) ? '' : 'Please enter a UK number, e.g. 07700 900123.');
+}
+onCallInput.addEventListener('input', checkOnCallNumber);
+checkOnCallNumber();
+
 form.addEventListener('submit', async (e) => {
   e.preventDefault();
+  checkOnCallNumber();
+  if (!form.reportValidity()) return;
   const formData = new FormData(form);
   const payload = Object.fromEntries(formData.entries());
+  // Referral code from a ?ref= link (remembered by /ref.js), if any.
+  try {
+    const referralCode = window.stoptapReferralCode ? window.stoptapReferralCode() : '';
+    if (referralCode) payload.referralCode = referralCode;
+  } catch (err) { /* no referral */ }
 
   const submitBtn = form.querySelector('button[type="submit"]');
   submitBtn.disabled = true;

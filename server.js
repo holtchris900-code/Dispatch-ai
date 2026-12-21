@@ -117,7 +117,8 @@ async function notifyBusinessOwnerOfAppointmentChange(clientRecord, appt, kind) 
 }
 
 // UK number helpers (lib/ukPhone.js) and the chat's fixed opening line.
-const { ukNationalDigits, formatUkNational } = require('./lib/ukPhone');
+const { ukNationalDigits, formatUkNational, cleanUkPhone } = require('./lib/ukPhone');
+const { cleanReferralCode, referralLine } = require('./lib/referral');
 const { chatGreeting } = require('./lib/widgetChatPrompt');
 
 // Tells the business owner straight away when the AI takes a new job or
@@ -238,14 +239,14 @@ const MIME_TYPES = {
 // send fails for any reason, this quietly does nothing: the dashboard still
 // shows the flagged client either way, so a missing notification never
 // hides anything, it just means the founder has to notice it themselves.
-async function notifyFounder({ companyName, reason }) {
+async function notifyFounder({ companyName, reason, referralCode }) {
   const founderEmail = process.env.FOLLOWUP_REPLY_TO;
   if (!founderEmail) return;
   try {
     await sendEmail({
       to: founderEmail,
       subject: `Stoptap -- "${companyName}" needs your review`,
-      text: `A new signup needs a manual look before their AI agent's script can go out.\n\nBusiness: ${companyName}\nWhy: ${reason}\n\nCheck it in your dashboard: ${FOUNDER_DASHBOARD_URL}`,
+      text: `A new signup needs a manual look before their AI agent's script can go out.\n\nBusiness: ${companyName}\nWhy: ${reason}\n${referralLine(referralCode)}\nCheck it in your dashboard: ${FOUNDER_DASHBOARD_URL}`,
       fromName: 'Stoptap',
     });
    } catch (err) {
@@ -294,7 +295,7 @@ async function sendWelcomeEmails(clientRecord) {
   }
   await sendFounderBillingEmail(
     `new paying client: ${companyName}`,
-    `${companyName} just completed checkout.\n\nPlan: ${planLabel}\nEmail: ${ownerEmail || '(none on file)'}\n\nDashboard: ${FOUNDER_DASHBOARD_URL}`
+    `${companyName} just completed checkout.\n\nPlan: ${planLabel}\nEmail: ${ownerEmail || '(none on file)'}\n${referralLine(clientRecord.referralCode)}\nDashboard: ${FOUNDER_DASHBOARD_URL}`
   );
 }
 
@@ -1113,9 +1114,12 @@ async function executeBookingTool(name, input, clientRecord, source = 'website c
     // -- flagging an emergency has nothing to do with calendar booking, and
     // must work for every client regardless of whether they've connected a
     // calendar yet. If the client gave an on-call number (and has a live
-    // number to ring or text from), it places an automated briefing call,
-    // falling back to a text if the call can't be placed. The business's
-    // contact email is ALWAYS emailed too, not just as a last resort. The
+    // number to ring or text from), it places an automated briefing call
+    // AND always texts the same details (not only when the call fails).
+    // If the call isn't answered (no answer, busy, voicemail, failed), it
+    // is retried once about 2 minutes later -- see
+    // lib/emergencyAlertFollowUp.js. The business's contact email is
+    // ALWAYS emailed too, not just as a last resort. The
     // note back to the AI only says someone was alerted if at least one of
     // these actually went out. Never throws: a live call or chat must never
     // break just because an alert failed to send.
@@ -1135,29 +1139,25 @@ async function executeBookingTool(name, input, clientRecord, source = 'website c
     let emailed = false;
 
     if (onCallNumber && fromNumber) {
-      try {
-        const call = await placeEmergencyAlertCall(db, {
+      // Call AND text, with one retry call if the call isn't answered.
+      ({ called, texted } = await alertOnCallNumber({
+        clientId: clientRecord.id,
+        onCallNumber,
+        fromNumber,
+        senderName: clientRecord.intake?.companyName,
+        text: emergencySummaryLines,
+        callDetails: {
           fromNumber,
           toNumber: onCallNumber,
           companyName,
           issueSummary: input.issueSummary,
           callerName: input.callerName,
           callerPhone: input.callerPhone,
-        });
-        called = !!(call && call.callId);
-      } catch (err) {
-        console.error(`Emergency alert call failed for client ${clientRecord.id}:`, err.message || err);
-      }
-      if (!called) {
-        try {
-          // sendSms reports failure as { success: false } rather than throwing.
-          const sms = await sendSms({ to: onCallNumber, from: fromNumber, senderName: clientRecord.intake?.companyName, text: emergencySummaryLines });
-          texted = !!(sms && sms.success);
-          if (!texted) console.error(`Emergency SMS alert failed for client ${clientRecord.id}:`, (sms && (sms.error || sms.message)) || 'unknown error');
-        } catch (err) {
-          console.error(`Emergency SMS alert failed for client ${clientRecord.id}:`, err.message || err);
-        }
-      }
+        },
+        placeCall: (details) => placeEmergencyAlertCall(db, details),
+        sendSms,
+        getCall: getRetellCall,
+      }));
     }
 
     if (clientRecord.intake?.contactEmail) {
@@ -2037,6 +2037,10 @@ function serveStaticFile(req, res, urlPath) {
     }
     const ext = path.extname(filePath);
        const supportChatPages = ['index.html', 'plumbers.html', 'electricians.html', 'heating-engineers.html', 'leeds.html', 'manchester.html', 'birmingham.html', 'client-login.html', 'client-portal.html', 'customer-portal.html', 'success.html', 'widget-guide.html', 'privacy.html', 'terms.html'];
+    // Referral links (?ref=CODE) work on every page: see public/ref.js.
+    if (ext === '.html') {
+      content = Buffer.from(String(content).replace('</body>', '<script src="/ref.js"></script>\n</body>'));
+    }
     if (ext === '.html' && supportChatPages.includes(path.basename(filePath))) {
       content = Buffer.from(String(content).replace('</body>', '<script src="/support-widget.js" defer></script>\n</body>'));
     } 
@@ -2464,6 +2468,18 @@ const server = http.createServer(async (req, res) => {
       if (typeof intake.contactEmail !== 'string' || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(intake.contactEmail)) {
         return sendJson(res, 400, { error: 'Please enter a valid email address.' });
       }
+      // The emergency mobile is required: it's the number rung and texted
+      // when a caller reports an emergency. Saved in a tidy UK format.
+      const onCallNumber = cleanUkPhone(intake.onCallNumber);
+      if (!onCallNumber) {
+        return sendJson(res, 400, { error: 'Please enter your emergency mobile as a UK number, e.g. 07700 900123. We ring this for emergencies.' });
+      }
+      intake.onCallNumber = onCallNumber;
+      // Referral code (from a ?ref= link, remembered by public/ref.js) is
+      // kept on the client record, not in the intake answers. Invalid
+      // codes are dropped silently.
+      const referralCode = cleanReferralCode(intake.referralCode);
+      delete intake.referralCode;
 
       const id = crypto.randomUUID();
       const client = {
@@ -2473,6 +2489,7 @@ const server = http.createServer(async (req, res) => {
         intake,
         script: null,
         demoMode: false,
+        ...(referralCode ? { referralCode } : {}),
       };
       db.addClient(client);
 
@@ -3343,8 +3360,9 @@ const server = http.createServer(async (req, res) => {
       const clientRecord = db.getClientByPortalToken(clientPortalOnCallMatch[1]);
       if (!clientRecord) return sendJson(res, 404, { error: 'not found' });
       const { onCallNumber } = await readBody(req);
-      const cleaned = String(onCallNumber || '').trim();
-      if (cleaned && !/^(\+44|0)[\d\s]{9,13}$/.test(cleaned)) {
+      const typed = String(onCallNumber || '').trim();
+      const cleaned = typed ? cleanUkPhone(typed) : '';
+      if (typed && !cleaned) {
         return sendJson(res, 400, { error: 'Please enter a UK number, e.g. 07700 900123.' });
       }
       const updated = db.updateClient(clientRecord.id, {
@@ -4904,7 +4922,8 @@ server.listen(PORT, () => {
     console.log('WARNING: AGENT_RUN_SECRET is not set -- the daily email-marketing agent trigger (/api/internal/agents/email-marketing/run) will reject every request until this is set in Render.');
   }
 });
-const { placeEmergencyAlertCall, toE164Uk } = require('./lib/retellClient');
+const { placeEmergencyAlertCall, toE164Uk, getRetellCall } = require('./lib/retellClient');
+const { alertOnCallNumber } = require('./lib/emergencyAlertFollowUp');
 const serviceM8 = require('./lib/serviceM8Client');
 
 // Pushes a just-logged job into a client's own ServiceM8 account too, if

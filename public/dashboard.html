@@ -417,6 +417,7 @@ async function loadClients() {
       <div style="font-size:13px; color:#6b7280; margin-top:4px;">
         ${escapeAttr(client.intake?.trades || '')} · ${escapeAttr(client.intake?.serviceArea || '')}${client.intake?.contactEmail ? ' · ' + escapeAttr(client.intake.contactEmail) : ''}
       </div>
+      <div class="referral-line" style="font-size:13px; color:#4A5160; margin-top:2px;">Referral: ${client.referralCode ? '<strong>' + escapeAttr(client.referralCode) + '</strong>' : 'none'}</div>
       ${reviewBanner}
       ${pendingEditBanner}
       <textarea class="script-box" data-id="${client.id}">${escapeAttr(client.script || '')}</textarea>
