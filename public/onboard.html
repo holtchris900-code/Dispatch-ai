@@ -130,8 +130,20 @@
       <fieldset>
         <legend>3. Booking & Scheduling</legend>
         <div class="field">
-          <label>Scheduling software <span class="optional">(optional)</span></label>
-          <input name="schedulingSoftware" placeholder="e.g. ServiceM8, Tradify, Jobber, Google Calendar" />
+          <label for="jobSoftware">Which job software do you use? <span class="optional">(optional)</span></label>
+          <select id="jobSoftware" name="jobSoftware">
+            <option value="">Choose one</option>
+            <option value="None">None</option>
+            <option value="ServiceM8">ServiceM8</option>
+            <option value="Tradify">Tradify</option>
+            <option value="Fergus">Fergus</option>
+            <option value="Jobber">Jobber</option>
+            <option value="Other">Other</option>
+          </select>
+          <div id="jobSoftwareOtherField" style="display:none; margin-top:10px;">
+            <label for="jobSoftwareOther">Which one?</label>
+            <input id="jobSoftwareOther" name="jobSoftwareOther" maxlength="60" placeholder="The name of your job software" />
+          </div>
         </div>
         <div class="field">
           <label>Info to collect before booking <span class="optional">(optional)</span></label>
@@ -289,11 +301,18 @@ function updatePlanFields() {
   document.getElementById('apptLengthField').style.display = plan === 'solo' ? 'none' : '';
 }
 
+// "Other" job software: ask which one.
+function updateJobSoftwareField() {
+  const other = form.elements.jobSoftware && form.elements.jobSoftware.value === 'Other';
+  document.getElementById('jobSoftwareOtherField').style.display = other ? '' : 'none';
+}
+
 restoreDraft();
 document.addEventListener('DOMContentLoaded', updatePlanFields);
 updatePlanFields();
+updateJobSoftwareField();
 form.addEventListener('input', saveDraft);
-form.addEventListener('change', () => { saveDraft(); updatePlanFields(); });
+form.addEventListener('change', () => { saveDraft(); updatePlanFields(); updateJobSoftwareField(); });
 // The emergency mobile must be a UK number (same rule as the server: 01, 02,
 // 03 or 07 and 11 digits; +44, 0044 and (0) forms are fine).
 function isUkPhone(value) {

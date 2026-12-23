@@ -120,6 +120,8 @@ async function notifyBusinessOwnerOfAppointmentChange(clientRecord, appt, kind) 
 const { ukNationalDigits, formatUkNational, cleanUkPhone } = require('./lib/ukPhone');
 const { cleanReferralCode, referralLine } = require('./lib/referral');
 const { alertWakeTipsText } = require('./lib/alertWakeTips');
+const { forwardingText } = require('./lib/forwarding');
+const { cleanJobSoftware, jobSoftwareLine } = require('./lib/jobSoftware');
 const { chatGreeting } = require('./lib/widgetChatPrompt');
 
 // Tells the business owner straight away when the AI takes a new job or
@@ -240,14 +242,14 @@ const MIME_TYPES = {
 // send fails for any reason, this quietly does nothing: the dashboard still
 // shows the flagged client either way, so a missing notification never
 // hides anything, it just means the founder has to notice it themselves.
-async function notifyFounder({ companyName, reason, referralCode }) {
+async function notifyFounder({ companyName, reason, referralCode, jobSoftware }) {
   const founderEmail = process.env.FOLLOWUP_REPLY_TO;
   if (!founderEmail) return;
   try {
     await sendEmail({
       to: founderEmail,
       subject: `Stoptap -- "${companyName}" needs your review`,
-      text: `A new signup needs a manual look before their AI agent's script can go out.\n\nBusiness: ${companyName}\nWhy: ${reason}\n${referralLine(referralCode)}\nCheck it in your dashboard: ${FOUNDER_DASHBOARD_URL}`,
+      text: `A new signup needs a manual look before their AI agent's script can go out.\n\nBusiness: ${companyName}\nWhy: ${reason}\n${referralLine(referralCode)}${jobSoftwareLine(jobSoftware)}\nCheck it in your dashboard: ${FOUNDER_DASHBOARD_URL}`,
       fromName: 'Stoptap',
     });
    } catch (err) {
@@ -287,7 +289,7 @@ async function sendWelcomeEmails(clientRecord) {
       await sendEmail({
         to: ownerEmail,
         subject: `Welcome to Stoptap -- ${companyName}`,
-        text: `Hi,\n\nThanks for subscribing to Stoptap (${planLabel}). You're all set.\n\nYour account is where you'll see calls, jobs and bookings, set up your phone number and change your AI's script:\n${loginUrl}\n\nThat link works once and lasts 7 days. After that, log in any time at ${PUBLIC_BASE_URL}/client-login with this email address.\n\n${alertWakeTipsText(clientRecord.retellPhoneNumber)}\n\nAny questions, just reply to this email.\n\n-- Stoptap`,
+        text: `Hi,\n\nThanks for subscribing to Stoptap (${planLabel}). You're all set.\n\nYour account is where you'll see calls, jobs and bookings, set up your phone number and change your AI's script:\n${loginUrl}\n\nThat link works once and lasts 7 days. After that, log in any time at ${PUBLIC_BASE_URL}/client-login with this email address.\n\n${forwardingText(clientRecord.retellPhoneNumber)}\n\n${alertWakeTipsText(clientRecord.retellPhoneNumber)}\n\nAny questions, just reply to this email.\n\n-- Stoptap`,
         fromName: 'Stoptap',
       });
     } catch (err) {
@@ -296,7 +298,7 @@ async function sendWelcomeEmails(clientRecord) {
   }
   await sendFounderBillingEmail(
     `new paying client: ${companyName}`,
-    `${companyName} just completed checkout.\n\nPlan: ${planLabel}\nEmail: ${ownerEmail || '(none on file)'}\n${referralLine(clientRecord.referralCode)}\nDashboard: ${FOUNDER_DASHBOARD_URL}`
+    `${companyName} just completed checkout.\n\nPlan: ${planLabel}\nEmail: ${ownerEmail || '(none on file)'}\n${referralLine(clientRecord.referralCode)}${jobSoftwareLine(clientRecord.jobSoftware)}\nDashboard: ${FOUNDER_DASHBOARD_URL}`
   );
 }
 
@@ -541,12 +543,10 @@ async function advanceNumberSetup(clientRecord) {
     const ownerEmail = clientRecord.intake?.contactEmail;
     if (ownerEmail) {
       try {
-        // UK phones expect the national form (0131...) in a forwarding code.
-        const nationalDigits = ukNationalDigits(liveNumber);
         await sendEmail({
           to: ownerEmail,
           subject: 'Your Stoptap phone number is live',
-          text: `Good news -- your business details have been approved and your AI receptionist's phone number is live:\n\n${formatUkNational(liveNumber)}\n\nTo start taking real calls, forward your usual business number to it. On the phone your customers call now, dial **21*${nationalDigits}# and press call. Full steps are on your account page.\n\nGive it a test call from another phone to hear your AI answer.`,
+          text: `Good news -- your business details have been approved and your AI receptionist's phone number is live:\n\n${formatUkNational(liveNumber)}\n\nTo start taking real calls, forward your usual business number to it.\n\n${forwardingText(liveNumber)}\n\nFull steps are on your account page. Give it a test call from another phone to hear your AI answer.`,
           fromName: 'Stoptap',
         });
       } catch (err) {
@@ -2481,6 +2481,13 @@ const server = http.createServer(async (req, res) => {
       // codes are dropped silently.
       const referralCode = cleanReferralCode(intake.referralCode);
       delete intake.referralCode;
+      // "Which job software do you use?" (optional). Kept on the record as
+      // jobSoftware, and passed to the script writer as schedulingSoftware
+      // (the name the old free-text question used).
+      const jobSoftware = cleanJobSoftware(intake.jobSoftware, intake.jobSoftwareOther);
+      delete intake.jobSoftware;
+      delete intake.jobSoftwareOther;
+      if (jobSoftware) intake.schedulingSoftware = jobSoftware;
 
       const id = crypto.randomUUID();
       const client = {
@@ -2491,6 +2498,7 @@ const server = http.createServer(async (req, res) => {
         script: null,
         demoMode: false,
         ...(referralCode ? { referralCode } : {}),
+        ...(jobSoftware ? { jobSoftware } : {}),
       };
       db.addClient(client);
 
